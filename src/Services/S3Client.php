@@ -169,12 +169,15 @@ class S3Client
             return null;
         }
 
+        $sslVerify = Env::get('S3_SSL_VERIFY', 'true') === 'true';
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $curlHeaders);
         curl_setopt($ch, CURLOPT_FILE, $fp);
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 3600);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $sslVerify);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $sslVerify ? 2 : 0);
         $success = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
@@ -230,12 +233,15 @@ class S3Client
             $curlHeaders[] = "{$k}: {$v}";
         }
 
+        $sslVerify = Env::get('S3_SSL_VERIFY', 'true') === 'true';
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $curlHeaders);
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 3600);
         curl_setopt($ch, CURLOPT_BUFFERSIZE, 128 * 1024);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $sslVerify);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $sslVerify ? 2 : 0);
 
         // Teruskan header respons dari S3 (Content-Type, Content-Length, Content-Range, Accept-Ranges, dll)
         curl_setopt($ch, CURLOPT_HEADERFUNCTION, function ($ch, $headerLine) use ($responseHeadersCallback) {
@@ -458,13 +464,20 @@ class S3Client
             $fullUrl .= (str_contains($fullUrl, '?') ? '&' : '?') . http_build_query($queryParams);
         }
 
+        $sslVerify = Env::get('S3_SSL_VERIFY', 'true') === 'true';
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $fullUrl);
-        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
+        if ($method === 'HEAD') {
+            curl_setopt($ch, CURLOPT_NOBODY, true);
+        } else {
+            curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
+        }
         curl_setopt($ch, CURLOPT_HTTPHEADER, $curlHeaders);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_HEADER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 60);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $sslVerify);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $sslVerify ? 2 : 0);
 
         if ($method === 'PUT' && is_resource($bodyStream)) {
             curl_setopt($ch, CURLOPT_UPLOAD, true);
