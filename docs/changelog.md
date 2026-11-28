@@ -2,6 +2,20 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.14] - 2026-11-28
+### Ditambahkan (Folder Drag & Drop Upload & Floating Mini Audio Player)
+- **Unggah Seluruh Folder Sekaligus (Folder Drag & Drop Upload + Folder Input Picker)**:
+  - Tombol dan dialog unggah folder (`webkitdirectory directory multiple`) di toolbar atas serta area kosong (empty state).
+  - Algoritma pemindaian rekursif `scanDataTransferItems` berbasis `webkitGetAsEntry()` & `createReader()` untuk menangani drag-and-drop folder berstruktur dalam.
+  - Resolusi path bertingkat otomatis di sisi server (`DriveController::resolveFolderPath`) yang secara instan membuat rantai struktur folder dan subfolder di database MySQL dan menautkan berkas ke folder terdalam yang tepat.
+  - Tampilan jalur relatif folder (`relative_path`) di dock unggahan real-time.
+- **Floating Mini Audio Player (Background Media Streaming)**:
+  - Pemutar audio mini mengambang di pojok kiri bawah (`floatingAudioPlayer`) dengan panel kaca gelap (*backdrop-blur*).
+  - Tombol aksi *"Putar di Latar Belakang (Mini Player)"* pada jendela pratinjau berkas audio (MP3, WAV, OGG, AAC, dll.).
+  - Indikator Equalizer animasi bar visualizer yang berdenyut saat memutar musik.
+  - Kontrol scrubber/seek bar real-time, waktu berjalan (*current time & duration*), tombol play/pause cepat, dan tombol tutup.
+  - Bertahan dan tetap berputar di latar belakang (*seamless playback*) saat pengguna berpindah tab, membuka folder lain, maupun mencari berkas berkat arsitektur persisten di luar container SPA.
+
 ## [v1.5.13] - 2026-11-28
 ### Diperbaiki (Fix S3 Stream Download TypeError)
 - **Perbaikan Streaming Unduh S3 (`DownloadService::streamS3`)**:

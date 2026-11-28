@@ -600,8 +600,17 @@ $myPublicSharesCount = isset($myPublicShares) ? count($myPublicShares) : 0;
                                 </svg>
                                 Folder Baru
                             </button>
+                            <label for="folderUploadInput" 
+                                   class="inline-flex items-center h-8 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold shadow-2xs hover:border-slate-300 dark:hover:border-slate-600 transition-all cursor-pointer btn-tactile"
+                                   title="Unggah satu folder penuh beserta seluruh subfolder dan isinya">
+                                <svg class="w-3.5 h-3.5 mr-1.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                                </svg>
+                                Upload Folder
+                            </label>
+                            <input type="file" id="folderUploadInput" class="hidden" webkitdirectory directory multiple>
                             <label for="fileUploadInput" 
-                                   class="inline-flex items-center h-8 px-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white text-xs font-bold shadow-xs shadow-brand-500/20 transition-all cursor-pointer">
+                                   class="inline-flex items-center h-8 px-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white text-xs font-bold shadow-xs shadow-brand-500/20 transition-all cursor-pointer btn-tactile">
                                 <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
                                 </svg>
@@ -1438,7 +1447,11 @@ $myPublicSharesCount = isset($myPublicShares) ? count($myPublicShares) : 0;
                             </p>
                             <?php if ($activeTab === 'my_drive'): ?>
                                 <div class="flex flex-wrap items-center justify-center gap-2.5">
-                                    <label for="fileUploadInput" class="cursor-pointer inline-flex items-center h-10 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white text-xs font-bold shadow-xs transition-all">
+                                    <label for="folderUploadInput" class="cursor-pointer inline-flex items-center h-10 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 active:scale-[0.98] text-slate-700 text-xs font-bold shadow-xs transition-all btn-tactile">
+                                        <svg class="w-4 h-4 mr-1.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+                                        Upload Folder
+                                    </label>
+                                    <label for="fileUploadInput" class="cursor-pointer inline-flex items-center h-10 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white text-xs font-bold shadow-xs transition-all btn-tactile">
                                         <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
                                         Upload Berkas
                                     </label>
@@ -2577,6 +2590,46 @@ $myPublicSharesCount = isset($myPublicShares) ? count($myPublicShares) : 0;
     </nav>
 
 </div>
+
+    <!-- Floating Background Audio Player (Background Media Streaming) - Outside driveContainer so playback persists during SPA folder/tab navigation -->
+    <div id="floatingAudioPlayer" class="fixed bottom-5 left-5 z-50 w-80 sm:w-96 bg-slate-900/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl shadow-2xl p-3.5 text-white flex flex-col space-y-2.5 transition-all duration-300 transform translate-y-28 opacity-0 pointer-events-none">
+        <!-- Top Row: Icon, Title & Controls -->
+        <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center space-x-2.5 min-w-0">
+                <!-- Animated Equalizer Bars -->
+                <div id="floatAudioEq" class="h-9 w-9 rounded-xl bg-brand-500/20 text-brand-400 border border-brand-400/30 flex items-center justify-center space-x-0.5 shrink-0">
+                    <span class="w-1 bg-brand-400 rounded-full h-3 animate-pulse"></span>
+                    <span class="w-1 bg-brand-400 rounded-full h-5 animate-pulse" style="animation-delay: 150ms"></span>
+                    <span class="w-1 bg-brand-400 rounded-full h-2.5 animate-pulse" style="animation-delay: 300ms"></span>
+                </div>
+                <div class="min-w-0">
+                    <h4 id="floatAudioTitle" class="text-xs font-bold text-white truncate max-w-[150px] sm:max-w-[180px]">Nama Lagu</h4>
+                    <p id="floatAudioStatus" class="text-[10px] text-slate-400 font-mono truncate">Memutar di latar belakang</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center space-x-1 shrink-0">
+                <button type="button" id="floatAudioPlayBtn" onclick="toggleFloatingAudioPlay()" class="h-8 w-8 rounded-lg bg-brand-600 hover:bg-brand-500 text-white flex items-center justify-center transition-transform active:scale-90" title="Putar / Jeda">
+                    <svg id="floatPlayIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>
+                    <svg id="floatPauseIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                </button>
+                <button type="button" onclick="closeFloatingAudioPlayer()" class="h-8 w-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center transition-colors" title="Tutup Pemutar">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Bottom Row: Scrubber & Time -->
+        <div class="space-y-1">
+            <input type="range" id="floatAudioSeek" min="0" max="100" value="0" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-brand-500">
+            <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                <span id="floatAudioCurrentTime">00:00</span>
+                <span id="floatAudioDuration">00:00</span>
+            </div>
+        </div>
+        <audio id="globalFloatingAudio" preload="auto" class="hidden"></audio>
+    </div>
 
 <!-- Script Drive Client Interactivity -->
 <script src="assets/js/drive.js?v=<?= defined('APP_VERSION') ? APP_VERSION : '1.5.0' ?>" defer></script>

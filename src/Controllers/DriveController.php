@@ -344,12 +344,70 @@ class DriveController
         $this->respondJson(['success' => true]);
     }
 
+    /**
+     * Resolve folder path bertingkat (e.g. "Proyek/Dokumen/Desain") di bawah parent folder saat ini.
+     * Mengembalikan ID folder terdalam secara otomatis.
+     */
+    private function resolveFolderPath(int $userId, ?int $baseFolderId, string $relativePath): ?int
+    {
+        $cleanPath = trim(str_replace('\\', '/', $relativePath), '/');
+        if (empty($cleanPath) || $cleanPath === '.') {
+            return $baseFolderId;
+        }
+
+        $parts = array_filter(explode('/', $cleanPath), fn($p) => trim($p) !== '' && $p !== '.');
+        if (empty($parts)) {
+            return $baseFolderId;
+        }
+
+        $db = Database::getConnection();
+        $currentParentId = $baseFolderId;
+
+        foreach ($parts as $folderName) {
+            $folderName = trim($folderName);
+            if (empty($folderName) || $folderName === '..') {
+                continue;
+            }
+
+            if (mb_strlen($folderName) > 100) {
+                $folderName = mb_substr($folderName, 0, 100);
+            }
+
+            if ($currentParentId === null) {
+                $checkStmt = $db->prepare("SELECT id FROM folders WHERE user_id = :user_id AND parent_id IS NULL AND name = :name AND deleted_at IS NULL LIMIT 1");
+                $checkStmt->execute([':user_id' => $userId, ':name' => $folderName]);
+            } else {
+                $checkStmt = $db->prepare("SELECT id FROM folders WHERE user_id = :user_id AND parent_id = :parent_id AND name = :name AND deleted_at IS NULL LIMIT 1");
+                $checkStmt->execute([':user_id' => $userId, ':parent_id' => $currentParentId, ':name' => $folderName]);
+            }
+
+            $existingId = $checkStmt->fetchColumn();
+            if ($existingId) {
+                $currentParentId = (int) $existingId;
+            } else {
+                $insertStmt = $db->prepare("INSERT INTO folders (user_id, parent_id, name) VALUES (:user_id, :parent_id, :name)");
+                $insertStmt->execute([
+                    ':user_id'   => $userId,
+                    ':parent_id' => $currentParentId,
+                    ':name'      => $folderName
+                ]);
+                $currentParentId = (int) $db->lastInsertId();
+            }
+        }
+
+        return $currentParentId;
+    }
+
     public function upload(): void
     {
         try {
             $this->validateCsrf();
             $userId = (int) AuthService::id();
             $folderId = !empty($_POST['folder_id']) && is_numeric($_POST['folder_id']) ? (int) $_POST['folder_id'] : null;
+            $relativePath = trim($_POST['relative_path'] ?? '');
+            if (!empty($relativePath)) {
+                $folderId = $this->resolveFolderPath($userId, $folderId, dirname($relativePath));
+            }
 
             if (!isset($_FILES['file'])) {
                 $this->respondJson(['success' => false, 'error' => 'Tidak ada berkas yang diterima.']);
@@ -430,6 +488,10 @@ class DriveController
             $originalName = basename($_POST['filename'] ?? '');
             $totalSize = isset($_POST['total_size']) ? (int) $_POST['total_size'] : 0;
             $folderId = !empty($_POST['folder_id']) && is_numeric($_POST['folder_id']) ? (int) $_POST['folder_id'] : null;
+            $relativePath = trim($_POST['relative_path'] ?? '');
+            if (!empty($relativePath)) {
+                $folderId = $this->resolveFolderPath($userId, $folderId, dirname($relativePath));
+            }
 
             if (empty($uploadId) || $chunkIndex < 0 || $totalChunks <= 0 || empty($originalName) || !isset($_FILES['file'])) {
                 $this->respondJson(['success' => false, 'error' => 'Parameter potongan berkas tidak lengkap.']);
