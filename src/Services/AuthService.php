@@ -22,7 +22,7 @@ class AuthService
         }
     }
 
-    public static function login(string $usernameOrEmail, string $password): array
+    public static function login(string $usernameOrEmail, string $password, bool $rememberMe = false): array
     {
         self::startSession();
         $db = Database::getConnection();
@@ -65,6 +65,12 @@ class AuthService
         $_SESSION['email'] = $user['email'];
         $_SESSION['avatar_path'] = $user['avatar_path'] ?? null;
         $_SESSION['role'] = $user['role'];
+
+        if ($rememberMe) {
+            $lifetime = 30 * 86400; // 30 hari
+            $params = session_get_cookie_params();
+            setcookie(session_name(), session_id(), time() + $lifetime, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+        }
 
         return ['success' => true, 'error' => null];
     }

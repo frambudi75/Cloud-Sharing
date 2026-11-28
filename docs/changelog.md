@@ -2,6 +2,19 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.12] - 2026-11-28
+### Dirombak & Ditingkatkan (Desain Halaman Login Split-Screen SaaS & Fitur Taktil)
+- **Tampilan Split-Screen Modern (Desktop Showcase + Focused Form)**:
+  - Panel kiri menampilkan *Hero Showcase* berlatar gradient mendalam dengan kartu transfer *MicroSIP 9.1MB* di Cloudra S3, matriks kapabilitas (*Direct Stream 50MB, QuickLook, Enkripsi, Redis*), dan status server live.
+  - Panel kanan menyajikan form login yang bersih, luas, dan berfokus pada pengalaman pengguna yang nyaman.
+  - Responsif otomatis di perangkat mobile/tablet portrait dengan menyederhanakan panel kiri agar tetap cepat dan fokus.
+- **Deteksi Tombol Caps Lock**:
+  - Notifikasi peringatan instan (*amber alert*) saat pengguna mengetik sandi dengan tombol Caps Lock aktif untuk meminimalkan kegagalan login.
+- **Efek Getar Taktil (*macOS Shake Animation*)**:
+  - Kartu login otomatis bergoyang halus saat kombinasi nama pengguna atau kata sandi tidak cocok.
+- **Opsi "Ingat Saya" (*Remember Me 30 Hari*)**:
+  - Checkbox persistensi sesi yang memperpanjang cookie login hingga 30 hari secara aman.
+
 ## [v1.5.11] - 2026-11-28
 ### Ditambahkan & Ditingkatkan (Micro-Interactions, Fluid Animations & Mac-Style QuickLook)
 - **Tactile Button Press Physics**:

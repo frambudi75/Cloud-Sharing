@@ -44,7 +44,8 @@ class AuthController
             return;
         }
 
-        $result = AuthService::login($username, $password);
+        $rememberMe = !empty($_POST['remember_me']);
+        $result = AuthService::login($username, $password, $rememberMe);
         if ($result['success']) {
             CacheService::delete($rateKey);
             \App\Services\WebhookService::trigger('login', 'Pengguna Masuk ke Sistem', "Pengguna `{$username}` berhasil masuk ke Cloud Drive.", [
