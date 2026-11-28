@@ -180,7 +180,7 @@ class S3Client
         curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $sslVerify ? 2 : 0);
         $success = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+
         fclose($fp);
 
         if ($success && $httpCode === 200) {
@@ -276,7 +276,7 @@ class S3Client
         });
 
         curl_exec($ch);
-        curl_close($ch);
+
     }
 
     /**
@@ -489,7 +489,7 @@ class S3Client
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $headerSize = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
         $curlError = curl_error($ch);
-        curl_close($ch);
+
 
         if ($rawResponse === false) {
             return [
