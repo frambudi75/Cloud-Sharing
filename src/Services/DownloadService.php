@@ -128,6 +128,31 @@ class DownloadService
     ): void {
         $s3Key = StorageService::getS3KeyFromFullPath($s3Path);
         $s3 = new S3Client();
-        $s3->streamObject($s3Key, $clientFilename, $mimeType, $forceDownload);
+
+        $disposition = $forceDownload ? 'attachment' : 'inline';
+        $encodedFilename = rawurlencode($clientFilename);
+
+        // Bersihkan output buffer sebelum streaming agar file binary tidak korup
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        // Ambil header Range jika ada (misal video streaming / resume download)
+        $rangeHeader = $_SERVER['HTTP_RANGE'] ?? null;
+
+        // Set response headers awal untuk client
+        header("Content-Type: {$mimeType}");
+        header("Content-Disposition: {$disposition}; filename=\"{$clientFilename}\"; filename*=UTF-8''{$encodedFilename}");
+        header("X-Accel-Buffering: no");
+        header("Cache-Control: private, no-transform, max-age=86400");
+
+        $s3->streamObject($s3Key, $rangeHeader, function (string $name, string $value) {
+            if ($name === 'status') {
+                header($value);
+            } elseif (in_array(strtolower($name), ['content-length', 'content-range', 'accept-ranges', 'etag', 'last-modified'], true)) {
+                header("{$name}: {$value}");
+            }
+        });
+        exit;
     }
 }

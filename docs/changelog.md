@@ -2,6 +2,12 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.13] - 2026-11-28
+### Diperbaiki (Fix S3 Stream Download TypeError)
+- **Perbaikan Streaming Unduh S3 (`DownloadService::streamS3`)**:
+  - Memperbaiki ketidaksesuaian tipe parameter pemanggilan `S3Client::streamObject()` yang sebelumnya menyebabkan `PHP Fatal error: Uncaught TypeError: Argument #3 ($responseHeadersCallback) must be of type ?callable, string given` (HTTP Error 500 saat mengunduh berkas S3 seperti ID 25).
+  - Mengintegrasikan pembersihan buffer output (`ob_end_clean`), penanganan header HTTP Range (mendukung resume unduhan & scrubbing media), serta penerusan header status dan metadata dari Cloudra S3 ke browser pengguna.
+
 ## [v1.5.12] - 2026-11-28
 ### Dirombak & Ditingkatkan (Desain Halaman Login Split-Screen SaaS & Fitur Taktil)
 - **Tampilan Split-Screen Modern (Desktop Showcase + Focused Form)**:
