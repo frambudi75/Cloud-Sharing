@@ -2,6 +2,17 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.16] - 2026-11-28
+### Dirombak (Desain Login Anti-AI Slop: Clean, Minimalist & Focused)
+- **Pembersihan Total Elemen AI-Slop**:
+  - Menghapus seluruh panel samping dekorasi palsu (kartu mockup transfer palsu, orbs blur neon, latar belakang blueprint grid, dan badge buzzwords yang tidak otentik).
+- **Tata Letak Centered Minimalis (Gaya Linear / Vercel / GitHub)**:
+  - Form login tunggal terpusat (*centered container*) dengan kontras tinggi, tipografi jernih, dan struktur elemen yang grounded.
+  - Logo dan ikon Cloud Sharing tajam berlatar kontras dengan tag versi resmi.
+  - Input field solid dengan focus ring netral presisi tanpa glow berlebihan.
+  - Tombol masuk solid berkontras tinggi (*solid dark button on light / solid white on dark*).
+  - Tetap mempertahankan fitur utilitas penting: toggle sandi (mata), deteksi Caps Lock real-time, getar halus (*shake*) saat salah kata sandi, dan opsi persistensi sesi 30 hari (*Remember Me*).
+
 ## [v1.5.15] - 2026-11-28
 ### Diperbaiki & Disempurnakan (Integrasi Menu Upload Folder & Feedback Validasi)
 - **Aksesibilitas Menu "Upload Folder" di Segala Tampilan**:
