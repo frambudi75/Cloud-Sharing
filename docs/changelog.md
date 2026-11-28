@@ -2,6 +2,17 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.19] - 2026-11-28
+### Diperbaiki (Sinkronisasi Aset Produksi & Perbaikan Pengunggahan Folder Penuh)
+- **Sinkronisasi Total `public/assets/js/drive.js`**:
+  - Menyelaraskan berkas `public/assets/js/drive.js` yang digunakan oleh Docker Nginx produksi dengan `assets/js/drive.js`. Sebelumnya pada server Nginx termuat berkas lama sehingga fitur unggah folder tidak terpicu.
+- **Dukungan Penuh Pengunggahan Folder Bertingkat**:
+  - Mengikat event listener input picker folder `folderUploadInput.onchange` dan fungsi pemanggil `triggerFolderUpload()`.
+  - Mengirim parameter `relative_path` pada pengunggahan berkas reguler maupun potongan (*chunked upload*).
+  - Mendukung rekursi drag-and-drop folder via `webkitGetAsEntry()` dengan pemindaian seluruh subfolder secara otomatis.
+- **Redirect Cerdas Antar-Tab**:
+  - Mendukung parameter URL `trigger_folder_upload=1` saat pengguna memicu unggah folder dari tab lain (seperti Berbintang atau Tempat Sampah).
+
 ## [v1.5.18] - 2026-11-28
 ### Diperbaiki & Disempurnakan (Perbaikan Theme Toggle & Ambient Login Stage)
 - **Perbaikan Theme Toggle Memanjang di Dark Mode**:

@@ -18,15 +18,35 @@ document.addEventListener('DOMContentLoaded', () => {
         const modal = document.getElementById(modalId);
         if (modal) {
             modal.classList.remove('hidden');
+            const dialog = modal.querySelector(':scope > div');
+            if (dialog) {
+                dialog.style.transition = '';
+                dialog.style.opacity = '';
+                dialog.style.transform = '';
+                dialog.classList.add('animate-item-in');
+            }
             const firstInput = modal.querySelector('input:not([type=hidden]), select, button:not([title=Batal])');
-            if (firstInput) firstInput.focus();
+            if (firstInput) setTimeout(() => firstInput.focus(), 60);
         }
     };
 
     window.closeModal = function (modalId) {
         const modal = document.getElementById(modalId);
         if (modal) {
-            modal.classList.add('hidden');
+            const dialog = modal.querySelector(':scope > div');
+            if (dialog) {
+                dialog.style.transition = 'opacity 0.15s ease-out, transform 0.15s cubic-bezier(0.16, 1, 0.3, 1)';
+                dialog.style.opacity = '0';
+                dialog.style.transform = 'scale(0.96) translateY(8px)';
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    dialog.style.opacity = '';
+                    dialog.style.transform = '';
+                    dialog.style.transition = '';
+                }, 140);
+            } else {
+                modal.classList.add('hidden');
+            }
         }
     };
 
@@ -109,6 +129,33 @@ document.addEventListener('DOMContentLoaded', () => {
             document.querySelectorAll('[id$="Modal"]').forEach(m => m.classList.add('hidden'));
             if (document.querySelectorAll('.file-select-checkbox:checked').length > 0) {
                 clearBulkSelection();
+            }
+        }
+
+        // Global Shortcut: Spacebar for Mac-style QuickLook Preview
+        if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) && !document.activeElement.isContentEditable) {
+            const detailModal = document.getElementById('fileDetailModal');
+            if (detailModal && !detailModal.classList.contains('hidden')) {
+                e.preventDefault();
+                closeModal('fileDetailModal');
+                return;
+            }
+
+            // Cari berkas yang sedang dipilih atau di-hover
+            const targetCard = document.querySelector('.file-card.is-selected') || 
+                               document.querySelector('.file-row.is-selected') ||
+                               document.querySelector('.file-card:hover') ||
+                               document.querySelector('.file-row:hover');
+            
+            if (targetCard && targetCard.hasAttribute('data-filejson')) {
+                e.preventDefault();
+                try {
+                    const fileData = JSON.parse(targetCard.getAttribute('data-filejson'));
+                    if (fileData && typeof window.openFileDetail === 'function') {
+                        window.openFileDetail(fileData);
+                    }
+                } catch (err) {}
+                return;
             }
         }
 
@@ -627,6 +674,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    window.triggerFolderUpload = function () {
+        const folderInput = document.getElementById('folderUploadInput');
+        if (folderInput) {
+            folderInput.click();
+        } else {
+            // Pindah ke tab Drive Saya dan buka folder chooser
+            window.location.href = '?action=drive&tab=my_drive&trigger_folder_upload=1';
+        }
+    };
+
     window.toggleSidebarNewMenu = function (e) {
         if (e) e.stopPropagation();
         const dropdown = document.getElementById('sidebarNewMenuDropdown');
@@ -666,6 +723,16 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
             const fi = document.getElementById('fileUploadInput');
             if (fi) fi.click();
+        }, 350);
+    }
+
+    // Cek parameter trigger_folder_upload saat dialihkan dari tab lain
+    if (new URLSearchParams(window.location.search).get('trigger_folder_upload') === '1') {
+        const cleanUrl = window.location.pathname + '?action=drive&tab=my_drive';
+        window.history.replaceState({}, '', cleanUrl);
+        setTimeout(() => {
+            const fo = document.getElementById('folderUploadInput');
+            if (fo) fo.click();
         }, 350);
     }
 
@@ -1192,16 +1259,82 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // =========================================================================
-    // 8. Drag-and-Drop File Upload & Multi-File Support
+    // 8. Drag-and-Drop File & Folder Upload & Multi-File Support
     // =========================================================================
     let dropZone = document.getElementById('dropZone');
     let fileUploadInput = document.getElementById('fileUploadInput');
+    let folderUploadInput = document.getElementById('folderUploadInput');
     const globalDropOverlay = document.getElementById('globalDropOverlay');
     let dragCounter = 0;
+
+    /**
+     * Recursive Scanner untuk Drag-and-Drop Folder (Mendukung upload folder dan subfoldernya)
+     */
+    async function scanDataTransferItems(dataTransfer) {
+        if (!dataTransfer) return [];
+        const items = dataTransfer.items;
+        if (!items || !items.length) {
+            return Array.from(dataTransfer.files || []);
+        }
+
+        const files = [];
+
+        async function scanEntry(entry, path = '') {
+            if (!entry) return;
+            if (entry.isFile) {
+                return new Promise((resolve) => {
+                    entry.file((file) => {
+                        if (file) {
+                            file._relativePath = path ? `${path}/${file.name}` : file.name;
+                            files.push(file);
+                        }
+                        resolve();
+                    }, () => resolve());
+                });
+            } else if (entry.isDirectory) {
+                const dirReader = entry.createReader();
+                const readBatch = () => {
+                    return new Promise((resolve) => {
+                        dirReader.readEntries(async (entries) => {
+                            if (!entries || !entries.length) {
+                                resolve();
+                            } else {
+                                const currentPath = path ? `${path}/${entry.name}` : entry.name;
+                                for (const child of entries) {
+                                    await scanEntry(child, currentPath);
+                                }
+                                await readBatch();
+                                resolve();
+                            }
+                        }, () => resolve());
+                    });
+                };
+                await readBatch();
+            }
+        }
+
+        const entries = [];
+        for (let i = 0; i < items.length; i++) {
+            const entry = items[i].webkitGetAsEntry ? items[i].webkitGetAsEntry() : null;
+            if (entry) {
+                entries.push(entry);
+            }
+        }
+
+        if (entries.length > 0) {
+            for (const entry of entries) {
+                await scanEntry(entry);
+            }
+            return files;
+        }
+
+        return Array.from(dataTransfer.files || []);
+    }
 
     function bindUploadDropZone() {
         dropZone = document.getElementById('dropZone');
         fileUploadInput = document.getElementById('fileUploadInput');
+        folderUploadInput = document.getElementById('folderUploadInput');
 
         if (fileUploadInput) {
             fileUploadInput.onchange = () => {
@@ -1209,6 +1342,21 @@ document.addEventListener('DOMContentLoaded', () => {
                     handleFiles(fileUploadInput.files);
                 }
                 fileUploadInput.value = '';
+            };
+        }
+
+        if (folderUploadInput) {
+            folderUploadInput.onchange = () => {
+                if (folderUploadInput.files && folderUploadInput.files.length > 0) {
+                    const files = Array.from(folderUploadInput.files).map(f => {
+                        f._relativePath = f.webkitRelativePath || f.name;
+                        return f;
+                    });
+                    handleFiles(files);
+                } else {
+                    showToast('⚠️ Folder kosong atau tidak ada berkas yang dipilih.', 'warning');
+                }
+                folderUploadInput.value = '';
             };
         }
 
@@ -1234,12 +1382,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 }, false);
             });
 
-            dropZone.addEventListener('drop', (e) => {
+            dropZone.addEventListener('drop', async (e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 dropZone.classList.remove('dragover-active');
-                if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                    handleFiles(e.dataTransfer.files);
+                const droppedFiles = await scanDataTransferItems(e.dataTransfer);
+                if (droppedFiles && droppedFiles.length > 0) {
+                    handleFiles(droppedFiles);
+                } else {
+                    showToast('⚠️ Folder kosong atau tidak ada berkas di dalamnya.', 'warning');
                 }
             });
         }
@@ -1423,14 +1574,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    window.addEventListener('drop', (e) => {
+    window.addEventListener('drop', async (e) => {
         if (isInternalFileDrag) return;
         e.preventDefault();
         dragCounter = 0;
         if (globalDropOverlay) globalDropOverlay.classList.add('hidden');
         if (dropZone) dropZone.classList.remove('dragover-active');
-        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-            handleFiles(e.dataTransfer.files);
+        const droppedFiles = await scanDataTransferItems(e.dataTransfer);
+        if (droppedFiles && droppedFiles.length > 0) {
+            handleFiles(droppedFiles);
+        } else {
+            showToast('⚠️ Folder kosong atau tidak ada berkas di dalamnya.', 'warning');
         }
     });
 
@@ -1503,6 +1657,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function formatUploadBytes(bytes) {
+        if (!bytes || bytes <= 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
     function getOrCreateUploadDock() {
         let dock = document.getElementById('uploadDock');
         if (!dock) {
@@ -1523,7 +1685,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         <span id="uploadDockPercent" class="text-brand-600 dark:text-brand-400 font-mono font-bold">0%</span>
                     </div>
                     <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
-                        <div id="uploadDockBar" class="h-2 rounded-full bg-brand-600 transition-all duration-150" style="width: 0%"></div>
+                        <div id="uploadDockBar" class="h-2 rounded-full bg-brand-600 transition-all duration-150 progress-shimmer" style="width: 0%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
+                        <span id="uploadDockBytes" class="truncate max-w-[200px]">0 B / 0 B</span>
+                        <span id="uploadDockSpeed" class="font-medium text-brand-600 dark:text-brand-400 shrink-0">-- KB/s</span>
                     </div>
                 </div>
             `;
@@ -1550,27 +1716,62 @@ document.addEventListener('DOMContentLoaded', () => {
             const dock = getOrCreateUploadDock();
             dock.classList.remove('hidden');
 
+            const relativePath = file._relativePath || file.webkitRelativePath || '';
             const titleEl = dock.querySelector('#uploadDockTitle');
             const fileEl = dock.querySelector('#uploadDockFileName');
             const percentEl = dock.querySelector('#uploadDockPercent');
             const barEl = dock.querySelector('#uploadDockBar');
+            const bytesEl = dock.querySelector('#uploadDockBytes');
+            const speedEl = dock.querySelector('#uploadDockSpeed');
 
             if (titleEl) titleEl.textContent = `Mengunggah (${currentIndex}/${totalFiles})...`;
-            if (fileEl) fileEl.textContent = file.name;
+            if (fileEl) fileEl.textContent = relativePath || file.name;
             if (percentEl) percentEl.textContent = '0%';
-            if (barEl) barEl.style.width = '0%';
+            if (barEl) {
+                barEl.style.width = '0%';
+                barEl.className = 'h-2 rounded-full bg-brand-600 transition-all duration-150 progress-shimmer';
+            }
+            if (bytesEl) bytesEl.textContent = `0 B / ${formatUploadBytes(file.size)}`;
+            if (speedEl) speedEl.textContent = 'Memulai...';
 
-            // Cloudflare Tunnel Free membatasi request body maksimum 100MB (HTTP 413).
-            // Potong berkas menjadi bagian kecil 8MB jika ukuran berkas > 8MB.
-            const CHUNK_SIZE = 8 * 1024 * 1024; // 8MB per chunk
+            // Tracking kecepatan unggah real-time
+            const uploadStartTime = Date.now();
+            let lastSpeedCalcTime = uploadStartTime;
+            let lastSpeedCalcBytes = 0;
+            let currentDisplaySpeed = '0 KB/s';
 
-            if (file.size <= CHUNK_SIZE) {
-                // Berkas kecil (<= 8MB): unggah langsung via ?action=upload
+            function calculateSpeed(totalLoaded) {
+                const now = Date.now();
+                const deltaMs = now - lastSpeedCalcTime;
+                if (deltaMs >= 400) {
+                    const deltaBytes = totalLoaded - lastSpeedCalcBytes;
+                    const speedBytesPerSec = (deltaBytes / (deltaMs / 1000));
+                    currentDisplaySpeed = formatUploadBytes(speedBytesPerSec) + '/s';
+                    lastSpeedCalcBytes = totalLoaded;
+                    lastSpeedCalcTime = now;
+                } else if (lastSpeedCalcBytes === 0 && (now - uploadStartTime) > 200) {
+                    const speedBytesPerSec = (totalLoaded / ((now - uploadStartTime) / 1000));
+                    currentDisplaySpeed = formatUploadBytes(speedBytesPerSec) + '/s';
+                }
+                return currentDisplaySpeed;
+            }
+
+            // Batas ukuran unggah langsung satu arah (Direct Stream) = 50MB.
+            // Berkas <= 50MB diunggah utuh tanpa dipotong chunk untuk performa maksimal.
+            // Berkas > 50MB dipotong 20MB per potongan agar aman dari batas reverse-proxy (Cloudflare Tunnel 100MB limit).
+            const DIRECT_UPLOAD_LIMIT = 50 * 1024 * 1024; // 50MB
+            const CHUNK_SIZE = 20 * 1024 * 1024; // 20MB per chunk
+
+            if (file.size <= DIRECT_UPLOAD_LIMIT) {
+                // Berkas kecil & menengah (<= 50MB): unggah langsung via ?action=upload (Satu request utuh)
                 const formData = new FormData();
                 formData.append('csrf_token', csrfToken);
                 formData.append('file', file);
                 if (currentFolderId) {
                     formData.append('folder_id', currentFolderId);
+                }
+                if (relativePath) {
+                    formData.append('relative_path', relativePath);
                 }
 
                 const xhr = new XMLHttpRequest();
@@ -1581,9 +1782,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 xhr.upload.onprogress = (e) => {
                     if (e.lengthComputable) {
-                        const percentComplete = Math.round((e.loaded / e.total) * 100);
+                        const percentComplete = Math.min(99, Math.round((e.loaded / e.total) * 100));
                         if (barEl) barEl.style.width = percentComplete + '%';
                         if (percentEl) percentEl.textContent = percentComplete + '%';
+                        if (bytesEl) bytesEl.textContent = `${formatUploadBytes(e.loaded)} / ${formatUploadBytes(e.total)}`;
+                        if (speedEl) speedEl.textContent = calculateSpeed(e.loaded);
+                        if (percentComplete >= 99 && titleEl) {
+                            titleEl.textContent = 'Menyimpan ke Storage...';
+                        }
                     }
                 };
 
@@ -1606,6 +1812,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             }
                             if (percentEl) percentEl.innerHTML = '<span class="text-emerald-500 font-bold">100%</span>';
                             if (titleEl) titleEl.innerHTML = '<span class="text-emerald-400 font-semibold">✓ Selesai</span>';
+                            if (bytesEl) bytesEl.textContent = `${formatUploadBytes(file.size)} selesai`;
+                            if (speedEl) speedEl.textContent = 'Tersimpan';
                             resolve(true);
                         } catch (e) {
                             console.error('Non-JSON response:', xhr.responseText);
@@ -1632,7 +1840,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 xhr.send(formData);
             } else {
-                // Berkas besar (> 8MB, misal aplikasi/installer/video > 100MB): Resumable Chunked Upload via ?action=upload_chunk
+                // Berkas besar (> 50MB, misal ISO/installer/video > 100MB): Resumable Chunked Upload via ?action=upload_chunk
                 const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
                 
                 // Deterministic Fingerprint Upload ID (Persistent antar-sesi & refresh)
@@ -1658,6 +1866,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     checkFormData.append('upload_id', uploadId);
                     checkFormData.append('total_chunks', totalChunks);
                     checkFormData.append('total_size', file.size);
+                    checkFormData.append('chunk_size', CHUNK_SIZE);
 
                     const checkRes = await fetch('?action=check_upload_chunks', {
                         method: 'POST',
@@ -1671,8 +1880,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (checkRes.ok) {
                         const checkJson = await checkRes.json();
                         if (checkJson.success && Array.isArray(checkJson.existing_chunks)) {
-                            // Simpan potongan yang sudah ada. Kecualikan potongan terakhir (totalChunks - 1)
-                            // agar pengiriman potongan terakhir tetap mengeksekusi merge di backend
                             const validChunks = checkJson.existing_chunks.filter(idx => idx < totalChunks - 1);
                             existingChunksSet = new Set(validChunks);
                             if (existingChunksSet.size > 0) {
@@ -1699,7 +1906,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (existingChunksSet.size > 0) {
                     const initialPercent = Math.min(99, Math.round((uploadedBytes / file.size) * 100));
                     if (barEl) barEl.style.width = initialPercent + '%';
-                    if (percentEl) percentEl.textContent = `Melanjutkan: ${initialPercent}% (${existingChunksSet.size}/${totalChunks} bagian siap)`;
+                    if (percentEl) percentEl.textContent = `${initialPercent}%`;
+                    if (bytesEl) bytesEl.textContent = `Melanjutkan: ${formatUploadBytes(uploadedBytes)} / ${formatUploadBytes(file.size)}`;
                 }
 
                 try {
@@ -1723,10 +1931,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         formData.append('upload_id', uploadId);
                         formData.append('chunk_index', chunkIndex);
                         formData.append('total_chunks', totalChunks);
+                        formData.append('chunk_size', CHUNK_SIZE);
                         formData.append('filename', file.name);
                         formData.append('total_size', file.size);
                         if (currentFolderId) {
                             formData.append('folder_id', currentFolderId);
+                        }
+                        if (relativePath) {
+                            formData.append('relative_path', relativePath);
                         }
                         formData.append('file', chunkBlob, file.name);
 
@@ -1754,7 +1966,12 @@ document.addEventListener('DOMContentLoaded', () => {
                                             const currentLoaded = uploadedBytes + e.loaded;
                                             const percentComplete = Math.min(99, Math.round((currentLoaded / file.size) * 100));
                                             if (barEl) barEl.style.width = percentComplete + '%';
-                                            if (percentEl) percentEl.textContent = `${percentComplete}% (${chunkIndex + 1}/${totalChunks})`;
+                                            if (percentEl) percentEl.textContent = `${percentComplete}%`;
+                                            if (bytesEl) bytesEl.textContent = `${formatUploadBytes(currentLoaded)} / ${formatUploadBytes(file.size)} (Bagian ${chunkIndex + 1}/${totalChunks})`;
+                                            if (speedEl) speedEl.textContent = calculateSpeed(currentLoaded);
+                                            if (percentComplete >= 99 && chunkIndex === totalChunks - 1 && titleEl) {
+                                                titleEl.textContent = 'Menggabungkan & menyimpan...';
+                                            }
                                         }
                                     };
 
@@ -1807,7 +2024,6 @@ document.addEventListener('DOMContentLoaded', () => {
                                     for (const missingIdx of err.missingChunks) {
                                         existingChunksSet.delete(missingIdx);
                                     }
-                                    // Pindahkan loop mundur ke indeks potongan terkecil yang hilang
                                     chunkIndex = Math.min(...err.missingChunks) - 1;
                                     break;
                                 }
@@ -1818,7 +2034,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 }
 
                                 if (percentEl) {
-                                    percentEl.textContent = `Koneksi tersendat, mencoba ulang bagian ${chunkIndex + 1} (${attempt}/${maxRetries})...`;
+                                    percentEl.textContent = `Mencoba ulang bagian ${chunkIndex + 1} (${attempt}/${maxRetries})...`;
                                 }
                                 await new Promise(r => setTimeout(r, 1200 * attempt));
                             }
@@ -1835,6 +2051,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     if (percentEl) percentEl.innerHTML = '<span class="text-emerald-500 font-bold">100%</span>';
                     if (titleEl) titleEl.innerHTML = '<span class="text-emerald-400 font-semibold">✓ Selesai</span>';
+                    if (bytesEl) bytesEl.textContent = `${formatUploadBytes(file.size)} selesai`;
+                    if (speedEl) speedEl.textContent = 'Tersimpan';
                     resolve(true);
                 } catch (err) {
                     if (!isUploadCancelled) {
@@ -2295,11 +2513,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else if (fileData.mime && fileData.mime.startsWith('audio/')) {
                     const audioBox = document.createElement('div');
                     audioBox.className = 'p-6 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl flex flex-col items-center justify-center w-full max-w-md mx-auto';
+                    const safeAudioTitle = (fileData.name || 'Audio').replace(/'/g, "\\'");
                     audioBox.innerHTML = `
                         <div class="h-14 w-14 rounded-xl bg-indigo-50 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-3">
                             <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 20 20"><path d="M18 3a1 1 0 00-1.196-.98l-10 2A1 1 0 006 5v9.114A4.369 4.369 0 005 14c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V7.82l8-1.6v5.894A4.37 4.37 0 0015 12c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V3z"></path></svg>
                         </div>
-                        <audio controls class="w-full"><source src="${previewUrl}"></audio>
+                        <audio controls class="w-full mb-3"><source src="${previewUrl}"></audio>
+                        <button type="button" onclick="launchFloatingAudio('${previewUrl}', '${safeAudioTitle}'); if (typeof closeFileDetailModal === 'function') closeFileDetailModal();" class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-brand-950/60 dark:hover:bg-brand-900/80 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 text-xs font-semibold shadow-2xs transition-all active:scale-95">
+                            <svg class="w-3.5 h-3.5 mr-1.5 text-brand-600 dark:text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Putar di Latar Belakang (Mini Player)
+                        </button>
                     `;
                     previewContainer.appendChild(audioBox);
                 } else if (isTextCode) {
@@ -2809,6 +3032,127 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // =========================================================================
+    // 15.5 Floating Mini Audio Player (Background Media Streaming)
+    // =========================================================================
+    function formatAudioTime(seconds) {
+        if (isNaN(seconds) || seconds < 0) return '00:00';
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    const floatPlayer = document.getElementById('floatingAudioPlayer');
+    const floatAudio = document.getElementById('globalFloatingAudio');
+    const floatTitle = document.getElementById('floatAudioTitle');
+    const floatStatus = document.getElementById('floatAudioStatus');
+    const floatPlayIcon = document.getElementById('floatPlayIcon');
+    const floatPauseIcon = document.getElementById('floatPauseIcon');
+    const floatSeek = document.getElementById('floatAudioSeek');
+    const floatCurrentTime = document.getElementById('floatAudioCurrentTime');
+    const floatDuration = document.getElementById('floatAudioDuration');
+    const floatEq = document.getElementById('floatAudioEq');
+
+    if (floatAudio) {
+        floatAudio.addEventListener('timeupdate', () => {
+            if (floatAudio.duration) {
+                const percent = (floatAudio.currentTime / floatAudio.duration) * 100;
+                if (floatSeek && !floatSeek.matches(':active')) {
+                    floatSeek.value = percent;
+                }
+                if (floatCurrentTime) {
+                    floatCurrentTime.textContent = formatAudioTime(floatAudio.currentTime);
+                }
+            }
+        });
+
+        floatAudio.addEventListener('loadedmetadata', () => {
+            if (floatDuration && floatAudio.duration) {
+                floatDuration.textContent = formatAudioTime(floatAudio.duration);
+            }
+        });
+
+        floatAudio.addEventListener('play', () => {
+            if (floatPlayIcon) floatPlayIcon.classList.add('hidden');
+            if (floatPauseIcon) floatPauseIcon.classList.remove('hidden');
+            if (floatStatus) floatStatus.textContent = 'Memutar di latar belakang';
+            if (floatEq) {
+                floatEq.querySelectorAll('span').forEach(s => s.classList.add('animate-pulse'));
+            }
+        });
+
+        floatAudio.addEventListener('pause', () => {
+            if (floatPlayIcon) floatPlayIcon.classList.remove('hidden');
+            if (floatPauseIcon) floatPauseIcon.classList.add('hidden');
+            if (floatStatus) floatStatus.textContent = 'Dijeda';
+            if (floatEq) {
+                floatEq.querySelectorAll('span').forEach(s => s.classList.remove('animate-pulse'));
+            }
+        });
+
+        floatAudio.addEventListener('ended', () => {
+            if (floatPlayIcon) floatPlayIcon.classList.remove('hidden');
+            if (floatPauseIcon) floatPauseIcon.classList.add('hidden');
+            if (floatStatus) floatStatus.textContent = 'Selesai diputar';
+            if (floatSeek) floatSeek.value = 0;
+            if (floatEq) {
+                floatEq.querySelectorAll('span').forEach(s => s.classList.remove('animate-pulse'));
+            }
+        });
+
+        floatAudio.addEventListener('error', () => {
+            if (floatStatus) floatStatus.textContent = 'Gagal streaming audio';
+            showToast('⚠️ Gagal streaming audio dari server.', 'error');
+        });
+
+        if (floatSeek) {
+            floatSeek.addEventListener('input', () => {
+                if (floatAudio.duration) {
+                    floatAudio.currentTime = (floatSeek.value / 100) * floatAudio.duration;
+                }
+            });
+        }
+    }
+
+    window.launchFloatingAudio = function (audioSrc, title) {
+        if (!floatPlayer || !floatAudio) return;
+
+        // Pause audio tag in modal detail if exists
+        const modalAudio = document.querySelector('#fileDetailModal audio');
+        if (modalAudio && !modalAudio.paused) {
+            modalAudio.pause();
+        }
+
+        if (floatTitle) floatTitle.textContent = title || 'Audio File';
+        floatAudio.src = audioSrc;
+        floatAudio.play().then(() => {
+            showToast(`🎵 Memutar "${title}" di latar belakang`);
+        }).catch(err => {
+            console.warn('Autoplay audio blocked or error:', err);
+        });
+
+        // Tampilkan floating player dengan animasi slide-up
+        floatPlayer.classList.remove('translate-y-28', 'opacity-0', 'pointer-events-none');
+        floatPlayer.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
+    };
+
+    window.toggleFloatingAudioPlay = function () {
+        if (!floatAudio) return;
+        if (floatAudio.paused) {
+            floatAudio.play();
+        } else {
+            floatAudio.pause();
+        }
+    };
+
+    window.closeFloatingAudioPlayer = function () {
+        if (!floatPlayer || !floatAudio) return;
+        floatAudio.pause();
+        floatAudio.currentTime = 0;
+        floatPlayer.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
+        floatPlayer.classList.add('translate-y-28', 'opacity-0', 'pointer-events-none');
+    };
 
     // =========================================================================
     // 16. Instant Tab & Folder Navigation (SPA Engine)

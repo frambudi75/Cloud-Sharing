@@ -726,6 +726,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 350);
     }
 
+    // Cek parameter trigger_folder_upload saat dialihkan dari tab lain
+    if (new URLSearchParams(window.location.search).get('trigger_folder_upload') === '1') {
+        const cleanUrl = window.location.pathname + '?action=drive&tab=my_drive';
+        window.history.replaceState({}, '', cleanUrl);
+        setTimeout(() => {
+            const fo = document.getElementById('folderUploadInput');
+            if (fo) fo.click();
+        }, 350);
+    }
+
     window.handleCreateFolder = async function (e) {
         e.preventDefault();
         const nameInput = document.getElementById('newFolderName');
