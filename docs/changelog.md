@@ -2,6 +2,13 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.17] - 2026-11-28
+### Ditambahkan (Latar Belakang Motif Batik Kawung Elegan & Halus)
+- **Motif Batik Kawung Geometris Nusantara**:
+  - Menerapkan background pattern geometris Batik Kawung asli Indonesia secara halus (*subtle texture* 4-5% opacity) pada halaman login.
+  - Vektor SVG seamless tanpa request jaringan tambahan (*zero HTTP latency* via data URI), mendukung kontras otomatis pada mode terang dan mode gelap.
+  - Kartu login menggunakan efek *frosted glass* halus (`backdrop-blur-md bg-white/95 dark:bg-slate-900/95`) sehingga tetap jernih dan nyaman dibaca.
+
 ## [v1.5.16] - 2026-11-28
 ### Dirombak (Desain Login Anti-AI Slop: Clean, Minimalist & Focused)
 - **Pembersihan Total Elemen AI-Slop**:

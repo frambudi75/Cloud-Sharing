@@ -13,9 +13,20 @@ require_once dirname(__DIR__) . '/layouts/header.php';
     .shake-error {
         animation: shakeError 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
     }
+
+    /* Subtle Authentic Indonesian Batik Kawung Motif */
+    .bg-batik-pattern {
+        background-color: #f8fafc;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%230f172a' stroke-width='1.2' stroke-opacity='0.045'%3E%3Cellipse cx='40' cy='24' rx='8' ry='16'/%3E%3Cellipse cx='40' cy='56' rx='8' ry='16'/%3E%3Cellipse cx='24' cy='40' rx='16' ry='8'/%3E%3Cellipse cx='56' cy='40' rx='16' ry='8'/%3E%3Ccircle cx='40' cy='40' r='3' fill='%230f172a' fill-opacity='0.045'/%3E%3Ccircle cx='40' cy='24' r='1.5' fill='%230f172a' fill-opacity='0.045'/%3E%3Ccircle cx='40' cy='56' r='1.5' fill='%230f172a' fill-opacity='0.045'/%3E%3Ccircle cx='24' cy='40' r='1.5' fill='%230f172a' fill-opacity='0.045'/%3E%3Ccircle cx='56' cy='40' r='1.5' fill='%230f172a' fill-opacity='0.045'/%3E%3Cellipse cx='0' cy='24' rx='8' ry='16'/%3E%3Cellipse cx='24' cy='0' rx='16' ry='8'/%3E%3Ccircle cx='0' cy='0' r='3' fill='%230f172a' fill-opacity='0.045'/%3E%3Cellipse cx='80' cy='24' rx='8' ry='16'/%3E%3Cellipse cx='56' cy='0' rx='16' ry='8'/%3E%3Ccircle cx='80' cy='0' r='3' fill='%230f172a' fill-opacity='0.045'/%3E%3Cellipse cx='0' cy='56' rx='8' ry='16'/%3E%3Cellipse cx='24' cy='80' rx='16' ry='8'/%3E%3Ccircle cx='0' cy='80' r='3' fill='%230f172a' fill-opacity='0.045'/%3E%3Cellipse cx='80' cy='56' rx='8' ry='16'/%3E%3Cellipse cx='56' cy='80' rx='16' ry='8'/%3E%3Ccircle cx='80' cy='80' r='3' fill='%230f172a' fill-opacity='0.045'/%3E%3Cpath d='M40 0 L43 5 L40 10 L37 5 Z' fill='%230f172a' fill-opacity='0.045'/%3E%3Cpath d='M40 70 L43 75 L40 80 L37 75 Z' fill='%230f172a' fill-opacity='0.045'/%3E%3Cpath d='M0 40 L5 43 L10 40 L5 37 Z' fill='%230f172a' fill-opacity='0.045'/%3E%3Cpath d='M70 40 L75 43 L80 40 L75 37 Z' fill='%230f172a' fill-opacity='0.045'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .dark .bg-batik-pattern {
+        background-color: #020617;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='1.2' stroke-opacity='0.04'%3E%3Cellipse cx='40' cy='24' rx='8' ry='16'/%3E%3Cellipse cx='40' cy='56' rx='8' ry='16'/%3E%3Cellipse cx='24' cy='40' rx='16' ry='8'/%3E%3Cellipse cx='56' cy='40' rx='16' ry='8'/%3E%3Ccircle cx='40' cy='40' r='3' fill='%23ffffff' fill-opacity='0.04'/%3E%3Ccircle cx='40' cy='24' r='1.5' fill='%23ffffff' fill-opacity='0.04'/%3E%3Ccircle cx='40' cy='56' r='1.5' fill='%23ffffff' fill-opacity='0.04'/%3E%3Ccircle cx='24' cy='40' r='1.5' fill='%23ffffff' fill-opacity='0.04'/%3E%3Ccircle cx='56' cy='40' r='1.5' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cellipse cx='0' cy='24' rx='8' ry='16'/%3E%3Cellipse cx='24' cy='0' rx='16' ry='8'/%3E%3Ccircle cx='0' cy='0' r='3' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cellipse cx='80' cy='24' rx='8' ry='16'/%3E%3Cellipse cx='56' cy='0' rx='16' ry='8'/%3E%3Ccircle cx='80' cy='0' r='3' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cellipse cx='0' cy='56' rx='8' ry='16'/%3E%3Cellipse cx='24' cy='80' rx='16' ry='8'/%3E%3Ccircle cx='0' cy='80' r='3' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cellipse cx='80' cy='56' rx='8' ry='16'/%3E%3Cellipse cx='56' cy='80' rx='16' ry='8'/%3E%3Ccircle cx='80' cy='80' r='3' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cpath d='M40 0 L43 5 L40 10 L37 5 Z' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cpath d='M40 70 L43 75 L40 80 L37 75 Z' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cpath d='M0 40 L5 43 L10 40 L5 37 Z' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cpath d='M70 40 L75 43 L80 40 L75 37 Z' fill='%23ffffff' fill-opacity='0.04'/%3E%3C/g%3E%3C/svg%3E");
+    }
 </style>
 
-<div class="min-h-screen flex flex-col justify-between bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased p-4 sm:p-6">
+<div class="min-h-screen flex flex-col justify-between bg-batik-pattern text-slate-900 dark:text-slate-100 font-sans antialiased p-4 sm:p-6">
 
     <!-- Top Navigation: Theme Toggle -->
     <header class="w-full max-w-sm mx-auto flex items-center justify-end">
@@ -44,7 +55,7 @@ require_once dirname(__DIR__) . '/layouts/header.php';
         </div>
 
         <!-- Login Form Card -->
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs p-6 sm:p-7 <?= !empty($error) ? 'shake-error' : '' ?>">
+        <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-sm p-6 sm:p-7 <?= !empty($error) ? 'shake-error' : '' ?>">
 
             <!-- Error Notice -->
             <?php if (!empty($error)): ?>
