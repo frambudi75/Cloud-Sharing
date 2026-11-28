@@ -2,6 +2,21 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.10] - 2026-11-28
+### Dioptimalkan & Ditingkatkan (Optimasi Kecepatan & UI Unggah Berkas)
+- **Peningkatan Batas Unggah Langsung (Direct Stream Upload)**:
+  - Batas unggah langsung satu arah tanpa pemotongan chunk dinaikkan dari **8 MB ke 50 MB** (`DIRECT_UPLOAD_LIMIT = 50MB`).
+  - Berkas kecil dan menengah (seperti aplikasi/installer `MicroSIP 9.1MB`, video pendek, dokumen PDF, arsip ZIP <= 50MB) kini diunggah dalam **satu request HTTP tunggal secara instan** tanpa latensi pemecahan chunk, tanpa request pre-flight `check_upload_chunks`, dan tanpa overhead penyimpanan potongan `.part`.
+- **Optimalisasi Chunked Upload untuk Berkas Besar (> 50 MB)**:
+  - Ukuran potongan (chunk size) dinaikkan dari 8 MB ke **20 MB per potongan** (tetap jauh di bawah batas Cloudflare Tunnel 100 MB).
+  - Mengurangi jumlah request HTTP hingga 60% pada berkas besar, meminimalkan round-trip TCP handshake.
+  - Penambahan parameter dinamis `chunk_size` pada `uploadChunk()` di backend untuk sinkronisasi adaptif antara client dan server.
+- **Pembaruan Antarmuka Upload Dock (Real-Time Speed & Transferred Bytes)**:
+  - Menampilkan ukuran byte yang telah terkirim secara akurat (`e.g. 4.2 MB / 9.1 MB`).
+  - Menampilkan indikator kecepatan unggah real-time (`Speed: 1.5 MB/s`).
+  - Status pemrosesan akhir yang informatif (`Menyimpan ke Storage...`) saat data telah 100% terunggah ke server dan sedang disinkronkan ke Object Storage S3.
+  - Menghilangkan tampilan potongan `(1/2)` yang membingungkan pada berkas <= 50MB.
+
 ## [v1.5.9] - 2026-11-28
 ### Ditambahkan & Ditingkatkan (Halaman Analisis Kapasitas Penyimpanan Server Khusus Admin)
 - **Halaman Khusus Analisis Kapasitas Server (`?action=server_storage`)**:

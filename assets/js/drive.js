@@ -1503,6 +1503,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function formatUploadBytes(bytes) {
+        if (!bytes || bytes <= 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
     function getOrCreateUploadDock() {
         let dock = document.getElementById('uploadDock');
         if (!dock) {
@@ -1524,6 +1532,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                     <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
                         <div id="uploadDockBar" class="h-2 rounded-full bg-brand-600 transition-all duration-150" style="width: 0%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
+                        <span id="uploadDockBytes" class="truncate max-w-[200px]">0 B / 0 B</span>
+                        <span id="uploadDockSpeed" class="font-medium text-brand-600 dark:text-brand-400 shrink-0">-- KB/s</span>
                     </div>
                 </div>
             `;
@@ -1554,18 +1566,49 @@ document.addEventListener('DOMContentLoaded', () => {
             const fileEl = dock.querySelector('#uploadDockFileName');
             const percentEl = dock.querySelector('#uploadDockPercent');
             const barEl = dock.querySelector('#uploadDockBar');
+            const bytesEl = dock.querySelector('#uploadDockBytes');
+            const speedEl = dock.querySelector('#uploadDockSpeed');
 
             if (titleEl) titleEl.textContent = `Mengunggah (${currentIndex}/${totalFiles})...`;
             if (fileEl) fileEl.textContent = file.name;
             if (percentEl) percentEl.textContent = '0%';
-            if (barEl) barEl.style.width = '0%';
+            if (barEl) {
+                barEl.style.width = '0%';
+                barEl.className = 'h-2 rounded-full bg-brand-600 transition-all duration-150';
+            }
+            if (bytesEl) bytesEl.textContent = `0 B / ${formatUploadBytes(file.size)}`;
+            if (speedEl) speedEl.textContent = 'Memulai...';
 
-            // Cloudflare Tunnel Free membatasi request body maksimum 100MB (HTTP 413).
-            // Potong berkas menjadi bagian kecil 8MB jika ukuran berkas > 8MB.
-            const CHUNK_SIZE = 8 * 1024 * 1024; // 8MB per chunk
+            // Tracking kecepatan unggah real-time
+            const uploadStartTime = Date.now();
+            let lastSpeedCalcTime = uploadStartTime;
+            let lastSpeedCalcBytes = 0;
+            let currentDisplaySpeed = '0 KB/s';
 
-            if (file.size <= CHUNK_SIZE) {
-                // Berkas kecil (<= 8MB): unggah langsung via ?action=upload
+            function calculateSpeed(totalLoaded) {
+                const now = Date.now();
+                const deltaMs = now - lastSpeedCalcTime;
+                if (deltaMs >= 400) {
+                    const deltaBytes = totalLoaded - lastSpeedCalcBytes;
+                    const speedBytesPerSec = (deltaBytes / (deltaMs / 1000));
+                    currentDisplaySpeed = formatUploadBytes(speedBytesPerSec) + '/s';
+                    lastSpeedCalcBytes = totalLoaded;
+                    lastSpeedCalcTime = now;
+                } else if (lastSpeedCalcBytes === 0 && (now - uploadStartTime) > 200) {
+                    const speedBytesPerSec = (totalLoaded / ((now - uploadStartTime) / 1000));
+                    currentDisplaySpeed = formatUploadBytes(speedBytesPerSec) + '/s';
+                }
+                return currentDisplaySpeed;
+            }
+
+            // Batas ukuran unggah langsung satu arah (Direct Stream) = 50MB.
+            // Berkas <= 50MB diunggah utuh tanpa dipotong chunk untuk performa maksimal.
+            // Berkas > 50MB dipotong 20MB per potongan agar aman dari batas reverse-proxy (Cloudflare Tunnel 100MB limit).
+            const DIRECT_UPLOAD_LIMIT = 50 * 1024 * 1024; // 50MB
+            const CHUNK_SIZE = 20 * 1024 * 1024; // 20MB per chunk
+
+            if (file.size <= DIRECT_UPLOAD_LIMIT) {
+                // Berkas kecil & menengah (<= 50MB): unggah langsung via ?action=upload (Satu request utuh)
                 const formData = new FormData();
                 formData.append('csrf_token', csrfToken);
                 formData.append('file', file);
@@ -1581,9 +1624,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 xhr.upload.onprogress = (e) => {
                     if (e.lengthComputable) {
-                        const percentComplete = Math.round((e.loaded / e.total) * 100);
+                        const percentComplete = Math.min(99, Math.round((e.loaded / e.total) * 100));
                         if (barEl) barEl.style.width = percentComplete + '%';
                         if (percentEl) percentEl.textContent = percentComplete + '%';
+                        if (bytesEl) bytesEl.textContent = `${formatUploadBytes(e.loaded)} / ${formatUploadBytes(e.total)}`;
+                        if (speedEl) speedEl.textContent = calculateSpeed(e.loaded);
+                        if (percentComplete >= 99 && titleEl) {
+                            titleEl.textContent = 'Menyimpan ke Storage...';
+                        }
                     }
                 };
 
@@ -1606,6 +1654,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             }
                             if (percentEl) percentEl.innerHTML = '<span class="text-emerald-500 font-bold">100%</span>';
                             if (titleEl) titleEl.innerHTML = '<span class="text-emerald-400 font-semibold">✓ Selesai</span>';
+                            if (bytesEl) bytesEl.textContent = `${formatUploadBytes(file.size)} selesai`;
+                            if (speedEl) speedEl.textContent = 'Tersimpan';
                             resolve(true);
                         } catch (e) {
                             console.error('Non-JSON response:', xhr.responseText);
@@ -1632,7 +1682,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 xhr.send(formData);
             } else {
-                // Berkas besar (> 8MB, misal aplikasi/installer/video > 100MB): Resumable Chunked Upload via ?action=upload_chunk
+                // Berkas besar (> 50MB, misal ISO/installer/video > 100MB): Resumable Chunked Upload via ?action=upload_chunk
                 const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
                 
                 // Deterministic Fingerprint Upload ID (Persistent antar-sesi & refresh)
@@ -1658,6 +1708,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     checkFormData.append('upload_id', uploadId);
                     checkFormData.append('total_chunks', totalChunks);
                     checkFormData.append('total_size', file.size);
+                    checkFormData.append('chunk_size', CHUNK_SIZE);
 
                     const checkRes = await fetch('?action=check_upload_chunks', {
                         method: 'POST',
@@ -1671,8 +1722,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (checkRes.ok) {
                         const checkJson = await checkRes.json();
                         if (checkJson.success && Array.isArray(checkJson.existing_chunks)) {
-                            // Simpan potongan yang sudah ada. Kecualikan potongan terakhir (totalChunks - 1)
-                            // agar pengiriman potongan terakhir tetap mengeksekusi merge di backend
                             const validChunks = checkJson.existing_chunks.filter(idx => idx < totalChunks - 1);
                             existingChunksSet = new Set(validChunks);
                             if (existingChunksSet.size > 0) {
@@ -1699,7 +1748,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (existingChunksSet.size > 0) {
                     const initialPercent = Math.min(99, Math.round((uploadedBytes / file.size) * 100));
                     if (barEl) barEl.style.width = initialPercent + '%';
-                    if (percentEl) percentEl.textContent = `Melanjutkan: ${initialPercent}% (${existingChunksSet.size}/${totalChunks} bagian siap)`;
+                    if (percentEl) percentEl.textContent = `${initialPercent}%`;
+                    if (bytesEl) bytesEl.textContent = `Melanjutkan: ${formatUploadBytes(uploadedBytes)} / ${formatUploadBytes(file.size)}`;
                 }
 
                 try {
@@ -1723,6 +1773,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         formData.append('upload_id', uploadId);
                         formData.append('chunk_index', chunkIndex);
                         formData.append('total_chunks', totalChunks);
+                        formData.append('chunk_size', CHUNK_SIZE);
                         formData.append('filename', file.name);
                         formData.append('total_size', file.size);
                         if (currentFolderId) {
@@ -1754,7 +1805,12 @@ document.addEventListener('DOMContentLoaded', () => {
                                             const currentLoaded = uploadedBytes + e.loaded;
                                             const percentComplete = Math.min(99, Math.round((currentLoaded / file.size) * 100));
                                             if (barEl) barEl.style.width = percentComplete + '%';
-                                            if (percentEl) percentEl.textContent = `${percentComplete}% (${chunkIndex + 1}/${totalChunks})`;
+                                            if (percentEl) percentEl.textContent = `${percentComplete}%`;
+                                            if (bytesEl) bytesEl.textContent = `${formatUploadBytes(currentLoaded)} / ${formatUploadBytes(file.size)} (Bagian ${chunkIndex + 1}/${totalChunks})`;
+                                            if (speedEl) speedEl.textContent = calculateSpeed(currentLoaded);
+                                            if (percentComplete >= 99 && chunkIndex === totalChunks - 1 && titleEl) {
+                                                titleEl.textContent = 'Menggabungkan & menyimpan...';
+                                            }
                                         }
                                     };
 
@@ -1807,7 +1863,6 @@ document.addEventListener('DOMContentLoaded', () => {
                                     for (const missingIdx of err.missingChunks) {
                                         existingChunksSet.delete(missingIdx);
                                     }
-                                    // Pindahkan loop mundur ke indeks potongan terkecil yang hilang
                                     chunkIndex = Math.min(...err.missingChunks) - 1;
                                     break;
                                 }
@@ -1818,7 +1873,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 }
 
                                 if (percentEl) {
-                                    percentEl.textContent = `Koneksi tersendat, mencoba ulang bagian ${chunkIndex + 1} (${attempt}/${maxRetries})...`;
+                                    percentEl.textContent = `Mencoba ulang bagian ${chunkIndex + 1} (${attempt}/${maxRetries})...`;
                                 }
                                 await new Promise(r => setTimeout(r, 1200 * attempt));
                             }
@@ -1835,6 +1890,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     if (percentEl) percentEl.innerHTML = '<span class="text-emerald-500 font-bold">100%</span>';
                     if (titleEl) titleEl.innerHTML = '<span class="text-emerald-400 font-semibold">✓ Selesai</span>';
+                    if (bytesEl) bytesEl.textContent = `${formatUploadBytes(file.size)} selesai`;
+                    if (speedEl) speedEl.textContent = 'Tersimpan';
                     resolve(true);
                 } catch (err) {
                     if (!isUploadCancelled) {
@@ -1843,6 +1900,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     resolve(false);
                 }
             }
+        });
+    }
         });
     }
 

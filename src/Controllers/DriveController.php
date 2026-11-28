@@ -460,8 +460,10 @@ class DriveController
             }
 
             // Tulis potongan langsung ke offset byte yang tepat (Direct-Offset Streaming)
-            // CHUNK_SIZE = 8MB (8388608 bytes)
-            $chunkSizeBytes = 8 * 1024 * 1024;
+            // CHUNK_SIZE default 20MB (20971520 bytes) atau dinamis sesuai kiriman client
+            $chunkSizeBytes = isset($_POST['chunk_size']) && (int) $_POST['chunk_size'] > 0
+                ? (int) $_POST['chunk_size']
+                : (20 * 1024 * 1024);
             $offset = $chunkIndex * $chunkSizeBytes;
 
             $out = fopen($targetTemp, 'c+b');
