@@ -212,7 +212,7 @@ $maintenanceActive = $globalSettings['maintenance_mode'] ?? false;
         </div>
 
         <!-- Section 2: Server Hardware & Stack Metrics Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
             
             <!-- Card 1: Runtime PHP -->
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs flex flex-col justify-between">
@@ -298,7 +298,39 @@ $maintenanceActive = $globalSettings['maintenance_mode'] ?? false;
                 </div>
             </div>
 
-            <!-- Card 4: Host & Web Server -->
+            <!-- Card 4: Object Storage S3 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Object Storage</span>
+                    <?php if ($metrics['storage_driver'] === 's3'): ?>
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400">S3 Driver</span>
+                    <?php else: ?>
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500">Local Driver</span>
+                    <?php endif; ?>
+                </div>
+                <div class="mt-4 space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
+                    <div class="flex justify-between">
+                        <span>Provider:</span>
+                        <span class="font-semibold text-slate-900 dark:text-white">Cloudra S3</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Bucket:</span>
+                        <span class="font-mono font-semibold text-slate-900 dark:text-white truncate max-w-[110px]" title="<?= htmlspecialchars($metrics['s3_bucket']) ?>"><?= htmlspecialchars($metrics['s3_bucket']) ?></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Koneksi:</span>
+                        <span class="font-semibold <?= $metrics['s3_configured'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500' ?>">
+                            <?= $metrics['s3_configured'] ? 'Terkonfigurasi' : 'Belum Lengkap' ?>
+                        </span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Region:</span>
+                        <span class="font-mono text-slate-700 dark:text-slate-300"><?= htmlspecialchars($metrics['s3_region']) ?></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 5: Host & Web Server -->
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs flex flex-col justify-between">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sistem Operasi</span>
@@ -339,7 +371,7 @@ $maintenanceActive = $globalSettings['maintenance_mode'] ?? false;
             </div>
 
             <!-- Maintenance Action Cards Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
                 
                 <!-- Tool 1: Clean Orphaned Chunks -->
                 <div class="p-4 rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-col justify-between space-y-3">
@@ -414,6 +446,25 @@ $maintenanceActive = $globalSettings['maintenance_mode'] ?? false;
                     <button type="button" onclick="benchmarkDisk()" id="btnBenchmark"
                             class="w-full h-10 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all shadow-2xs">
                         Mulai Benchmark
+                    </button>
+                </div>
+
+                <!-- Tool 5: S3 Connection Test -->
+                <div class="p-4 rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-col justify-between space-y-3">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center">
+                                ☁️ Uji Koneksi S3
+                            </span>
+                            <span class="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400" id="s3Badge"><?= htmlspecialchars($metrics['s3_bucket']) ?></span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed" id="s3Desc">
+                            Uji koneksi & otentikasi AWSv4 ke Cloudra S3 Object Storage.
+                        </p>
+                    </div>
+                    <button type="button" onclick="testS3Connection()" id="btnTestS3"
+                            class="w-full h-10 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all shadow-2xs">
+                        Uji Koneksi S3
                     </button>
                 </div>
 
@@ -1095,6 +1146,34 @@ async function benchmarkDisk() {
         }
     } catch (e) {
         showMaintenanceAlert('error', '✗ Terjadi kesalahan saat pengujian kecepatan disk.');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = origText;
+    }
+}
+
+// Tool 5: Test S3 Connection
+async function testS3Connection() {
+    const btn = document.getElementById('btnTestS3');
+    const origText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '⌛ Menguji S3...';
+
+    const formData = new FormData();
+    formData.append('csrf_token', csrfToken);
+
+    try {
+        const res = await fetch('?action=test_s3', { method: 'POST', body: formData });
+        const json = await res.json();
+        if (json.success) {
+            document.getElementById('s3Badge').innerText = json.latency_ms + ' ms';
+            document.getElementById('s3Desc').innerHTML = `Status: <strong>Terkoneksi</strong> | Bucket: <strong>${json.bucket}</strong> (Latensi: ${json.latency_ms} ms)`;
+            showMaintenanceAlert('success', `✓ Koneksi Cloudra S3 Object Storage Berhasil! Bucket <strong>${json.bucket}</strong> aktif (Latensi: ${json.latency_ms} ms).`);
+        } else {
+            showMaintenanceAlert('error', '✗ ' + (json.error || 'Gagal terhubung ke S3 Object Storage.'));
+        }
+    } catch (e) {
+        showMaintenanceAlert('error', '✗ Terjadi kesalahan saat menguji koneksi S3.');
     } finally {
         btn.disabled = false;
         btn.innerHTML = origText;

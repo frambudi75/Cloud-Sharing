@@ -2,6 +2,25 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.8] - 2026-11-28
+### Ditambahkan & Ditingkatkan (Integrasi S3-Compatible Object Storage)
+- **Klien S3 Mandiri Ringan (Zero-Dependency S3 Client)**:
+  - Dibuat kelas native `App\Services\S3Client` berbasis cURL dan PHP HMAC SHA-256 tanpa memerlukan library eksternal (Composer / AWS SDK).
+  - Mengimplementasikan spesifikasi otentikasi resmi AWS Signature Version 4 (AWS4-HMAC-SHA256).
+  - Mendukung operasi: `putObject()`, `getObject()`, `getObjectToTempFile()`, `deleteObject()`, `headObject()`, `streamObject()`, serta `testConnection()`.
+- **Dukungan Dual-Driver Storage (`local` & `s3`)**:
+  - `StorageService`: Unggah berkas reguler maupun *chunk resumable* secara langsung ke bucket S3 (Cloudra `overheat`) dengan format path `s3://overheat/uploads/YYYY/MM/`.
+  - Berkas lama di disk lokal tetap dapat diunduh dan dipratinjau secara normal tanpa memerlukan migrasi paksa (*100% backward compatible*).
+  - Menangani penghapusan tunggal dan massal (*bulk delete*) berkas dari Object Storage secara otomatis saat pengguna mengosongkan sampah.
+- **Streaming Berkas & HTTP Range RFC 7233**:
+  - `DownloadService` mendukung *chunked direct streaming* dari S3 Object Storage ke browser.
+  - Mendukung *header* `Range: bytes=start-end` untuk *seeking* video/audio dan *resumable download* tanpa membebani RAM server PHP.
+- **Dukungan Kompresi ZIP Folder & Massal**:
+  - `DriveController`: Pengunduhan folder atau berkas massal sebagai arsip ZIP mendukung pengunduhan objek S3 sementara dan otomatis dibersihkan setelah proses zip selesai.
+- **Panel Monitoring & Alat Uji Koneksi S3 di Admin Server**:
+  - Menambahkan kartu metrik "Object Storage" pada dasbor Pengaturan Server (`src/Views/admin/server.php`) yang menampilkan status driver, bucket, dan konfigurasi S3.
+  - Menambahkan fitur alat pemeliharaan "Uji Koneksi S3" (`?action=test_s3`) untuk memverifikasi handshake, kredensial, dan latensi jaringan ke server Cloudra S3 secara *real-time*.
+
 ## [v1.5.7] - 2026-11-03
 ### Diperbaiki & Ditingkatkan (Top Navigation Bar Mobile Polish)
 - **Restrukturisasi Navbar Atas pada Layar Smartphone**:

@@ -7,9 +7,10 @@ class DownloadService
 {
     /**
      * Mengalirkan berkas ke client dengan dukungan:
-     * 1. Nginx X-Accel-Redirect (Zero-Copy) jika running di Nginx Docker
-     * 2. Apache X-Sendfile jika modul terpasang
-     * 3. High Performance Chunked Stream dengan HTTP Range support untuk XAMPP
+     * 1. S3 Object Storage Direct Streaming (mendukung HTTP Range RFC 7233)
+     * 2. Nginx X-Accel-Redirect (Zero-Copy) jika running di Nginx Docker
+     * 3. Apache X-Sendfile jika modul terpasang
+     * 4. High Performance Chunked Stream dengan HTTP Range support untuk XAMPP
      */
     public static function stream(
         string $filePath, 
@@ -17,6 +18,12 @@ class DownloadService
         string $mimeType = 'application/octet-stream', 
         bool $forceDownload = true
     ): void {
+        // 1. Dukungan Penyimpanan Object Storage S3 (Cloudra / AWS S3 compatible)
+        if (StorageService::isS3Path($filePath)) {
+            self::streamS3($filePath, $clientFilename, $mimeType, $forceDownload);
+            return;
+        }
+
         if (!file_exists($filePath) || !is_readable($filePath)) {
             http_response_code(404);
             echo "Berkas fisik tidak ditemukan di server.";
@@ -108,5 +115,19 @@ class DownloadService
 
         fclose($fp);
         exit;
+    }
+
+    /**
+     * Mengalirkan berkas langsung dari S3 Object Storage dengan dukungan HTTP Range RFC 7233
+     */
+    public static function streamS3(
+        string $s3Path,
+        string $clientFilename,
+        string $mimeType = 'application/octet-stream',
+        bool $forceDownload = true
+    ): void {
+        $s3Key = StorageService::getS3KeyFromFullPath($s3Path);
+        $s3 = new S3Client();
+        $s3->streamObject($s3Key, $clientFilename, $mimeType, $forceDownload);
     }
 }

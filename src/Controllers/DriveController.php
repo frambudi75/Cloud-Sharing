@@ -749,16 +749,31 @@ class DriveController
             die('Gagal membuat arsip ZIP.');
         }
 
-        $addFolderToZip = function ($currentFolderId, $zipPath) use (&$addFolderToZip, $zip, $db, $userId) {
+        $tempS3Files = [];
+        $s3Client = null;
+
+        $addFolderToZip = function ($currentFolderId, $zipPath) use (&$addFolderToZip, $zip, $db, $userId, &$tempS3Files, &$s3Client) {
             $fileStmt = $db->prepare("SELECT id, original_name, storage_path, storage_filename FROM files WHERE folder_id = :fid AND user_id = :uid AND deleted_at IS NULL");
             $fileStmt->execute([':fid' => $currentFolderId, ':uid' => $userId]);
             $files = $fileStmt->fetchAll();
 
             foreach ($files as $f) {
-                $fullPath = StorageService::getFullPath($f['storage_path'], $f['storage_filename']);
-                if (file_exists($fullPath) && is_readable($fullPath)) {
-                    $entryName = ($zipPath !== '' ? $zipPath . '/' : '') . $f['original_name'];
-                    $zip->addFile($fullPath, $entryName);
+                $entryName = ($zipPath !== '' ? $zipPath . '/' : '') . $f['original_name'];
+                if (StorageService::isS3Path($f['storage_path'])) {
+                    if ($s3Client === null) {
+                        $s3Client = new \App\Services\S3Client();
+                    }
+                    $s3Key = StorageService::getS3Key($f['storage_path'], $f['storage_filename']);
+                    $tempLocal = $s3Client->getObjectToTempFile($s3Key);
+                    if ($tempLocal && file_exists($tempLocal)) {
+                        $tempS3Files[] = $tempLocal;
+                        $zip->addFile($tempLocal, $entryName);
+                    }
+                } else {
+                    $fullPath = StorageService::getFullPath($f['storage_path'], $f['storage_filename']);
+                    if (file_exists($fullPath) && is_readable($fullPath)) {
+                        $zip->addFile($fullPath, $entryName);
+                    }
                 }
             }
 
@@ -776,6 +791,11 @@ class DriveController
         $zip->addEmptyDir($folder['name']);
         $addFolderToZip($folderId, $folder['name']);
         $zip->close();
+
+        // Bersihkan berkas sementara S3 yang diunduh untuk ZIP
+        foreach ($tempS3Files as $tmp) {
+            @unlink($tmp);
+        }
 
         if (!file_exists($tempZipPath)) {
             http_response_code(500);
@@ -848,23 +868,44 @@ class DriveController
         }
 
         $usedNames = [];
+        $tempS3Files = [];
+        $s3Client = null;
+
         foreach ($files as $f) {
-            $fullPath = StorageService::getFullPath($f['storage_path'], $f['storage_filename']);
-            if (file_exists($fullPath) && is_readable($fullPath)) {
-                $name = $f['original_name'];
-                if (isset($usedNames[$name])) {
-                    $usedNames[$name]++;
-                    $pathInfo = pathinfo($name);
-                    $ext = !empty($pathInfo['extension']) ? '.' . $pathInfo['extension'] : '';
-                    $name = $pathInfo['filename'] . ' (' . $usedNames[$name] . ')' . $ext;
-                } else {
-                    $usedNames[$name] = 1;
+            $name = $f['original_name'];
+            if (isset($usedNames[$name])) {
+                $usedNames[$name]++;
+                $pathInfo = pathinfo($name);
+                $ext = !empty($pathInfo['extension']) ? '.' . $pathInfo['extension'] : '';
+                $name = $pathInfo['filename'] . ' (' . $usedNames[$name] . ')' . $ext;
+            } else {
+                $usedNames[$name] = 1;
+            }
+
+            if (StorageService::isS3Path($f['storage_path'])) {
+                if ($s3Client === null) {
+                    $s3Client = new \App\Services\S3Client();
                 }
-                $zip->addFile($fullPath, $name);
+                $s3Key = StorageService::getS3Key($f['storage_path'], $f['storage_filename']);
+                $tempLocal = $s3Client->getObjectToTempFile($s3Key);
+                if ($tempLocal && file_exists($tempLocal)) {
+                    $tempS3Files[] = $tempLocal;
+                    $zip->addFile($tempLocal, $name);
+                }
+            } else {
+                $fullPath = StorageService::getFullPath($f['storage_path'], $f['storage_filename']);
+                if (file_exists($fullPath) && is_readable($fullPath)) {
+                    $zip->addFile($fullPath, $name);
+                }
             }
         }
 
         $zip->close();
+
+        // Bersihkan berkas sementara S3
+        foreach ($tempS3Files as $tmp) {
+            @unlink($tmp);
+        }
 
         if (!file_exists($tempZipPath)) {
             http_response_code(500);

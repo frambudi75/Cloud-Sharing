@@ -152,20 +152,35 @@ class StorageService
         // Generate nama berkas penyimpanan acak (UUID/Hex)
         $storageFilename = bin2hex(random_bytes(16)) . '.bin';
 
-        // Simpan dalam subfolder berbasis tahun/bulan untuk menjaga performa filesystem
-        $subDir = date('Y') . DIRECTORY_SEPARATOR . date('m');
-        $uploadBaseDir = self::getUploadDir();
-        $targetDirectory = $uploadBaseDir . DIRECTORY_SEPARATOR . $subDir;
+        $driver = Env::get('STORAGE_DRIVER', 'local');
+        $isS3 = ($driver === 's3' && S3Client::isConfigured());
+        $targetFullPath = null;
 
-        if (!is_dir($targetDirectory)) {
-            mkdir($targetDirectory, 0755, true);
-        }
+        if ($isS3) {
+            $s3 = new S3Client();
+            $s3SubDir = 'uploads/' . date('Y') . '/' . date('m');
+            $s3Key = $s3SubDir . '/' . $storageFilename;
+            $uploadResult = $s3->putObject($s3Key, $tmpPath, $mimeType);
+            if (!$uploadResult['success']) {
+                return ['success' => false, 'error' => 'Gagal mengunggah berkas ke Object Storage: ' . $uploadResult['error']];
+            }
+            $relativeStoragePath = 's3://' . $s3->getBucket() . '/' . $s3SubDir . '/';
+        } else {
+            // Simpan dalam subfolder berbasis tahun/bulan untuk menjaga performa filesystem
+            $subDir = date('Y') . DIRECTORY_SEPARATOR . date('m');
+            $uploadBaseDir = self::getUploadDir();
+            $targetDirectory = $uploadBaseDir . DIRECTORY_SEPARATOR . $subDir;
 
-        $targetFullPath = $targetDirectory . DIRECTORY_SEPARATOR . $storageFilename;
-        $relativeStoragePath = 'uploads/' . date('Y') . '/' . date('m') . '/';
+            if (!is_dir($targetDirectory)) {
+                mkdir($targetDirectory, 0755, true);
+            }
 
-        if (!move_uploaded_file($tmpPath, $targetFullPath)) {
-            return ['success' => false, 'error' => 'Gagal memindahkan berkas yang diunggah ke storage.'];
+            $targetFullPath = $targetDirectory . DIRECTORY_SEPARATOR . $storageFilename;
+            $relativeStoragePath = 'uploads/' . date('Y') . '/' . date('m') . '/';
+
+            if (!move_uploaded_file($tmpPath, $targetFullPath)) {
+                return ['success' => false, 'error' => 'Gagal memindahkan berkas yang diunggah ke storage.'];
+            }
         }
 
         // Simpan ke Database
@@ -209,8 +224,10 @@ class StorageService
 
             if ($updateQuotaStmt->rowCount() === 0) {
                 $db->rollBack();
-                if (file_exists($targetFullPath)) {
-                    unlink($targetFullPath);
+                if ($isS3) {
+                    $s3->deleteObject($s3Key);
+                } elseif ($targetFullPath && file_exists($targetFullPath)) {
+                    @unlink($targetFullPath);
                 }
                 return ['success' => false, 'error' => 'Kapasitas penyimpanan Anda telah terlampaui.'];
             }
@@ -278,23 +295,39 @@ class StorageService
         // Generate nama file acak
         $storageFilename = bin2hex(random_bytes(16)) . '.bin';
 
-        $subDir = date('Y') . DIRECTORY_SEPARATOR . date('m');
-        $uploadBaseDir = self::getUploadDir();
-        $targetDirectory = $uploadBaseDir . DIRECTORY_SEPARATOR . $subDir;
+        $driver = Env::get('STORAGE_DRIVER', 'local');
+        $isS3 = ($driver === 's3' && S3Client::isConfigured());
+        $targetFullPath = null;
 
-        if (!is_dir($targetDirectory)) {
-            mkdir($targetDirectory, 0755, true);
-        }
-
-        $targetFullPath = $targetDirectory . DIRECTORY_SEPARATOR . $storageFilename;
-        $relativeStoragePath = 'uploads/' . date('Y') . '/' . date('m') . '/';
-
-        // Pindahkan file hasil penggabungan
-        if (!rename($tempFilePath, $targetFullPath)) {
-            if (!copy($tempFilePath, $targetFullPath)) {
-                return ['success' => false, 'error' => 'Gagal memindahkan berkas gabungan ke storage.'];
+        if ($isS3) {
+            $s3 = new S3Client();
+            $s3SubDir = 'uploads/' . date('Y') . '/' . date('m');
+            $s3Key = $s3SubDir . '/' . $storageFilename;
+            $uploadResult = $s3->putObject($s3Key, $tempFilePath, $mimeType);
+            @unlink($tempFilePath); // Langsung bersihkan file lokal sementara
+            if (!$uploadResult['success']) {
+                return ['success' => false, 'error' => 'Gagal mengunggah berkas gabungan ke Object Storage: ' . $uploadResult['error']];
             }
-            @unlink($tempFilePath);
+            $relativeStoragePath = 's3://' . $s3->getBucket() . '/' . $s3SubDir . '/';
+        } else {
+            $subDir = date('Y') . DIRECTORY_SEPARATOR . date('m');
+            $uploadBaseDir = self::getUploadDir();
+            $targetDirectory = $uploadBaseDir . DIRECTORY_SEPARATOR . $subDir;
+
+            if (!is_dir($targetDirectory)) {
+                mkdir($targetDirectory, 0755, true);
+            }
+
+            $targetFullPath = $targetDirectory . DIRECTORY_SEPARATOR . $storageFilename;
+            $relativeStoragePath = 'uploads/' . date('Y') . '/' . date('m') . '/';
+
+            // Pindahkan file hasil penggabungan
+            if (!rename($tempFilePath, $targetFullPath)) {
+                if (!copy($tempFilePath, $targetFullPath)) {
+                    return ['success' => false, 'error' => 'Gagal memindahkan berkas gabungan ke storage.'];
+                }
+                @unlink($tempFilePath);
+            }
         }
 
         $db = Database::getConnection();
@@ -337,7 +370,9 @@ class StorageService
 
             if ($updateQuotaStmt->rowCount() === 0) {
                 $db->rollBack();
-                if (file_exists($targetFullPath)) {
+                if ($isS3) {
+                    $s3->deleteObject($s3Key);
+                } elseif ($targetFullPath && file_exists($targetFullPath)) {
                     @unlink($targetFullPath);
                 }
                 return ['success' => false, 'error' => 'Kapasitas penyimpanan Anda telah terlampaui.'];
@@ -374,8 +409,31 @@ class StorageService
         }
     }
 
+    public static function isS3Path(string $path): bool
+    {
+        return str_starts_with($path, 's3://') || str_starts_with($path, 's3:');
+    }
+
+    public static function getS3Key(string $storagePath, string $storageFilename): string
+    {
+        $clean = preg_replace('~^s3://[^/]+/~', '', $storagePath);
+        $clean = preg_replace('~^s3:~', '', $clean);
+        return trim($clean, '/') . '/' . $storageFilename;
+    }
+
+    public static function getS3KeyFromFullPath(string $fullPath): string
+    {
+        $clean = preg_replace('~^s3://[^/]+/~', '', $fullPath);
+        $clean = preg_replace('~^s3:~', '', $clean);
+        return ltrim($clean, '/');
+    }
+
     public static function getFullPath(string $storagePath, string $storageFilename): string
     {
+        if (self::isS3Path($storagePath)) {
+            return rtrim($storagePath, '/') . '/' . $storageFilename;
+        }
+
         $uploadBaseDir = self::getUploadDir();
         $cleanPath = preg_replace('~^uploads[\\\\/]~', '', $storagePath);
         return $uploadBaseDir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $cleanPath) . $storageFilename;
@@ -421,9 +479,19 @@ class StorageService
                 $fileId
             );
 
-            // Hapus file fisik dari disk
-            if (file_exists($fullPath)) {
-                unlink($fullPath);
+            // Hapus file fisik dari disk atau object storage
+            if (self::isS3Path($file['storage_path'])) {
+                try {
+                    $s3 = new S3Client();
+                    $s3Key = self::getS3Key($file['storage_path'], $file['storage_filename']);
+                    $s3->deleteObject($s3Key);
+                } catch (\Throwable $e) {
+                    error_log("Gagal menghapus file S3: " . $e->getMessage());
+                }
+            } else {
+                if (file_exists($fullPath)) {
+                    @unlink($fullPath);
+                }
             }
 
             return ['success' => true];
@@ -475,9 +543,14 @@ class StorageService
             $filesToDelete = $stmt->fetchAll();
 
             $filesPhysicallyToDelete = [];
+            $s3KeysToDelete = [];
             foreach ($filesToDelete as $file) {
-                $fullPath = self::getPhysicalPath($file['storage_path'], $file['storage_filename']);
-                $filesPhysicallyToDelete[] = $fullPath;
+                if (self::isS3Path($file['storage_path'])) {
+                    $s3KeysToDelete[] = self::getS3Key($file['storage_path'], $file['storage_filename']);
+                } else {
+                    $fullPath = self::getPhysicalPath($file['storage_path'], $file['storage_filename']);
+                    $filesPhysicallyToDelete[] = $fullPath;
+                }
                 $freedBytes += (int) $file['file_size'];
                 $deletedCount++;
             }
@@ -501,6 +574,18 @@ class StorageService
             foreach ($filesPhysicallyToDelete as $path) {
                 if (file_exists($path)) {
                     @unlink($path);
+                }
+            }
+
+            // Hapus berkas dari S3
+            if (!empty($s3KeysToDelete)) {
+                try {
+                    $s3 = new S3Client();
+                    foreach ($s3KeysToDelete as $key) {
+                        $s3->deleteObject($key);
+                    }
+                } catch (\Throwable $e) {
+                    error_log("Gagal bulk delete S3: " . $e->getMessage());
                 }
             }
 

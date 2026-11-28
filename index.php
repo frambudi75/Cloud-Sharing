@@ -217,6 +217,9 @@ switch ($action) {
     case 'benchmark_disk':
         (new ServerController())->benchmarkDisk();
         break;
+    case 'test_s3':
+        (new ServerController())->testS3();
+        break;
     case 'get_global_logs':
         (new ServerController())->getGlobalLogs();
         break;

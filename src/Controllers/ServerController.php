@@ -107,6 +107,11 @@ class ServerController
             'uptime'              => $loadAndMem['uptime'],
             'chunk_dirs'          => $chunkStats['count'],
             'chunk_bytes'         => $chunkStats['bytes'],
+            'storage_driver'      => \App\Config\Env::get('STORAGE_DRIVER', 'local'),
+            's3_configured'       => \App\Services\S3Client::isConfigured(),
+            's3_endpoint'         => \App\Config\Env::get('S3_ENDPOINT', 'https://s3.cloudra.work'),
+            's3_bucket'           => \App\Config\Env::get('S3_BUCKET', 'overheat'),
+            's3_region'           => \App\Config\Env::get('S3_REGION', 'default'),
         ];
 
         $currentUser = AuthService::user();
@@ -520,6 +525,14 @@ class ServerController
         } catch (\Throwable) {}
 
         return ['count' => $count, 'bytes' => $bytes];
+    }
+
+    public function testS3(): void
+    {
+        $this->validateCsrf();
+        $s3 = new \App\Services\S3Client();
+        $result = $s3->testConnection();
+        $this->respondJson($result);
     }
 
     private function validateCsrf(): void
