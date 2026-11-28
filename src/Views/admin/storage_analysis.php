@@ -354,7 +354,7 @@ $totalServerBytes = max(1, (int)($driverBreakdown['total_bytes'] ?? 0));
                                         </div>
                                         <div class="min-w-0">
                                             <div class="font-bold text-slate-900 dark:text-white truncate flex items-center">
-                                                <?= htmlspecialchars($u['name'] ?: $u['username']) ?>
+                                                <?= htmlspecialchars($u['username']) ?>
                                                 <?php if ($u['role'] === 'admin'): ?>
                                                     <span class="ml-1.5 px-1 py-0.2 rounded text-[9px] bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 font-bold border border-indigo-200 dark:border-indigo-800">Admin</span>
                                                 <?php endif; ?>
@@ -476,7 +476,7 @@ $totalServerBytes = max(1, (int)($driverBreakdown['total_bytes'] ?? 0));
                                             </div>
                                             <div class="min-w-0">
                                                 <div class="font-semibold text-slate-900 dark:text-white truncate">
-                                                    <?= htmlspecialchars($f['user_name'] ?: $f['username']) ?>
+                                                    <?= htmlspecialchars($f['username']) ?>
                                                 </div>
                                                 <div class="text-[10px] text-slate-400 truncate">@<?= htmlspecialchars($f['username']) ?></div>
                                             </div>

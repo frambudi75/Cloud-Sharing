@@ -819,7 +819,7 @@ class StorageService
         $params = [':limit' => $limit];
         $whereSearch = "";
         if (!empty($search)) {
-            $whereSearch = " AND (f.original_name LIKE :search OR u.username LIKE :search OR u.name LIKE :search) ";
+            $whereSearch = " AND (f.original_name LIKE :search OR u.username LIKE :search OR u.email LIKE :search) ";
             $params[':search'] = '%' . $search . '%';
         }
 
@@ -827,7 +827,7 @@ class StorageService
             SELECT 
                 f.id, f.user_id, f.folder_id, f.original_name, f.storage_filename, 
                 f.storage_path, f.mime_type, f.file_size, f.created_at,
-                u.username, u.name as user_name, u.email as user_email, u.avatar as user_avatar,
+                u.username, u.email as user_email, u.avatar_path as user_avatar,
                 fld.name as folder_name
             FROM files f
             JOIN users u ON f.user_id = u.id
@@ -854,7 +854,7 @@ class StorageService
         $db = Database::getConnection();
         $sql = "
             SELECT 
-                u.id, u.username, u.name, u.email, u.role, u.status, u.avatar,
+                u.id, u.username, u.email, u.role, u.status, u.avatar_path as avatar,
                 u.storage_used, u.storage_quota,
                 (SELECT COUNT(*) FROM files f WHERE f.user_id = u.id AND f.deleted_at IS NULL) as file_count
             FROM users u
