@@ -313,6 +313,126 @@
             background-color: #eef2ff !important;
             animation: subtlePulse 1.5s ease-in-out infinite;
         }
+
+        /* =========================================================================
+           Modern Micro-Interactions & Tactile Physics (Linear/macOS Grade)
+           ========================================================================= */
+
+        /* 1. Tactile Button & Pill Press Feedback */
+        button:not(:disabled):active,
+        a[role="button"]:active,
+        .btn-tactile:active,
+        .filter-pill:active,
+        label[for="fileUploadInput"]:active {
+            transform: scale(0.96) !important;
+            transition: transform 0.08s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        }
+
+        /* 2. Fluid Floating Depth on Cards */
+        .file-card, .folder-drop-zone {
+            transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.2s ease, background-color 0.2s ease !important;
+            will-change: transform;
+        }
+        .file-card:hover, .folder-drop-zone:hover {
+            transform: translateY(-3px) !important;
+            box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.08), 0 4px 8px -2px rgba(0, 0, 0, 0.04) !important;
+        }
+        html.dark .file-card:hover, html.dark .folder-drop-zone:hover {
+            box-shadow: 0 14px 28px -6px rgba(0, 0, 0, 0.5), 0 4px 10px -2px rgba(0, 0, 0, 0.35) !important;
+        }
+
+        /* 3. Sub-icon Micro-Zoom inside Card */
+        .file-card:hover .group-hover\:scale-105,
+        .folder-drop-zone:hover .group-hover\:scale-105 {
+            transform: scale(1.08) !important;
+            transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        }
+
+        /* 4. Table List Row Interactive Hover Translation */
+        .file-row {
+            transition: background-color 0.15s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease !important;
+        }
+        .file-row:hover {
+            transform: translateX(3px) !important;
+            box-shadow: inset 3px 0 0 0 #6366f1 !important;
+        }
+        html.dark .file-row:hover {
+            box-shadow: inset 3px 0 0 0 #818cf8 !important;
+        }
+
+        /* 5. Action Icons Hover Micro-Scale */
+        .file-card button:hover, .file-card a:hover,
+        .file-row button:hover, .file-row a:hover {
+            transform: scale(1.15) !important;
+            transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease !important;
+        }
+        .file-card button:active, .file-card a:active,
+        .file-row button:active, .file-row a:active {
+            transform: scale(0.90) !important;
+        }
+
+        /* 6. Context Menu & Dropdown Spring Glide */
+        #userDropdownMenu, #fileContextMenu, .action-menu-dropdown {
+            transform-origin: top right;
+            animation: dropdownGlide 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes dropdownGlide {
+            from {
+                opacity: 0;
+                transform: scale(0.93) translateY(-8px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        /* 7. Breathing Gentle Animation for Empty State Icons */
+        @keyframes breatheGentle {
+            0%, 100% {
+                transform: translateY(0px) scale(1);
+            }
+            50% {
+                transform: translateY(-5px) scale(1.04);
+            }
+        }
+        .animate-breathe {
+            animation: breatheGentle 3.5s ease-in-out infinite;
+        }
+
+        /* 8. Progress Bar Shimmer Light Beam */
+        @keyframes lightBeam {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(200%); }
+        }
+        .progress-shimmer {
+            position: relative;
+            overflow: hidden;
+        }
+        .progress-shimmer::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+            animation: lightBeam 2s infinite ease-in-out;
+        }
+
+        /* 9. Toast Notification Spring Easing */
+        #appToast {
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease !important;
+        }
+
+        /* 10. Selected Card Glow Ring */
+        .file-card.is-selected {
+            border-color: #6366f1 !important;
+            background-color: #eef2ff !important;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.4) !important;
+        }
+        html.dark .file-card.is-selected {
+            border-color: #818cf8 !important;
+            background-color: rgba(99, 102, 241, 0.2) !important;
+            box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.45) !important;
+        }
     </style>
 </head>
 <body class="h-full text-slate-800 antialiased flex flex-col font-sans selection:bg-brand-500 selection:text-white">

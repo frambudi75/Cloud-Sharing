@@ -18,15 +18,35 @@ document.addEventListener('DOMContentLoaded', () => {
         const modal = document.getElementById(modalId);
         if (modal) {
             modal.classList.remove('hidden');
+            const dialog = modal.querySelector(':scope > div');
+            if (dialog) {
+                dialog.style.transition = '';
+                dialog.style.opacity = '';
+                dialog.style.transform = '';
+                dialog.classList.add('animate-item-in');
+            }
             const firstInput = modal.querySelector('input:not([type=hidden]), select, button:not([title=Batal])');
-            if (firstInput) firstInput.focus();
+            if (firstInput) setTimeout(() => firstInput.focus(), 60);
         }
     };
 
     window.closeModal = function (modalId) {
         const modal = document.getElementById(modalId);
         if (modal) {
-            modal.classList.add('hidden');
+            const dialog = modal.querySelector(':scope > div');
+            if (dialog) {
+                dialog.style.transition = 'opacity 0.15s ease-out, transform 0.15s cubic-bezier(0.16, 1, 0.3, 1)';
+                dialog.style.opacity = '0';
+                dialog.style.transform = 'scale(0.96) translateY(8px)';
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    dialog.style.opacity = '';
+                    dialog.style.transform = '';
+                    dialog.style.transition = '';
+                }, 140);
+            } else {
+                modal.classList.add('hidden');
+            }
         }
     };
 
@@ -109,6 +129,33 @@ document.addEventListener('DOMContentLoaded', () => {
             document.querySelectorAll('[id$="Modal"]').forEach(m => m.classList.add('hidden'));
             if (document.querySelectorAll('.file-select-checkbox:checked').length > 0) {
                 clearBulkSelection();
+            }
+        }
+
+        // Global Shortcut: Spacebar for Mac-style QuickLook Preview
+        if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) && !document.activeElement.isContentEditable) {
+            const detailModal = document.getElementById('fileDetailModal');
+            if (detailModal && !detailModal.classList.contains('hidden')) {
+                e.preventDefault();
+                closeModal('fileDetailModal');
+                return;
+            }
+
+            // Cari berkas yang sedang dipilih atau di-hover
+            const targetCard = document.querySelector('.file-card.is-selected') || 
+                               document.querySelector('.file-row.is-selected') ||
+                               document.querySelector('.file-card:hover') ||
+                               document.querySelector('.file-row:hover');
+            
+            if (targetCard && targetCard.hasAttribute('data-filejson')) {
+                e.preventDefault();
+                try {
+                    const fileData = JSON.parse(targetCard.getAttribute('data-filejson'));
+                    if (fileData && typeof window.openFileDetail === 'function') {
+                        window.openFileDetail(fileData);
+                    }
+                } catch (err) {}
+                return;
             }
         }
 
@@ -1531,7 +1578,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <span id="uploadDockPercent" class="text-brand-600 dark:text-brand-400 font-mono font-bold">0%</span>
                     </div>
                     <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
-                        <div id="uploadDockBar" class="h-2 rounded-full bg-brand-600 transition-all duration-150" style="width: 0%"></div>
+                        <div id="uploadDockBar" class="h-2 rounded-full bg-brand-600 transition-all duration-150 progress-shimmer" style="width: 0%"></div>
                     </div>
                     <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
                         <span id="uploadDockBytes" class="truncate max-w-[200px]">0 B / 0 B</span>
@@ -1574,7 +1621,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (percentEl) percentEl.textContent = '0%';
             if (barEl) {
                 barEl.style.width = '0%';
-                barEl.className = 'h-2 rounded-full bg-brand-600 transition-all duration-150';
+                barEl.className = 'h-2 rounded-full bg-brand-600 transition-all duration-150 progress-shimmer';
             }
             if (bytesEl) bytesEl.textContent = `0 B / ${formatUploadBytes(file.size)}`;
             if (speedEl) speedEl.textContent = 'Memulai...';

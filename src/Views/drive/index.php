@@ -16,11 +16,11 @@ $myPublicSharesCount = isset($myPublicShares) ? count($myPublicShares) : 0;
     @keyframes slideInUp {
         from {
             opacity: 0;
-            transform: translateY(10px);
+            transform: scale(0.96) translateY(12px);
         }
         to {
             opacity: 1;
-            transform: translateY(0);
+            transform: scale(1) translateY(0);
         }
     }
 
@@ -30,7 +30,7 @@ $myPublicSharesCount = isset($myPublicShares) ? count($myPublicShares) : 0;
     }
 
     .animate-item-in {
-        animation: slideInUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        animation: slideInUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     /* Gradient glow bar */
@@ -1427,7 +1427,7 @@ $myPublicSharesCount = isset($myPublicShares) ? count($myPublicShares) : 0;
                     <!-- Empty State -->
                     <?php if (empty($files) && empty($folders)): ?>
                         <div class="bg-white border border-slate-200/80 rounded-2xl p-12 text-center shadow-xs animate-item-in">
-                            <div class="h-16 w-16 mx-auto mb-3 bg-brand-50 text-brand-600 rounded-2xl flex items-center justify-center">
+                            <div class="h-16 w-16 mx-auto mb-3 bg-brand-50 text-brand-600 rounded-2xl flex items-center justify-center animate-breathe shadow-xs">
                                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
                             </div>
                             <h3 class="text-base font-bold text-slate-800 mb-1">

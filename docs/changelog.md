@@ -2,6 +2,25 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.11] - 2026-11-28
+### Ditambahkan & Ditingkatkan (Micro-Interactions, Fluid Animations & Mac-Style QuickLook)
+- **Tactile Button Press Physics**:
+  - Seluruh tombol interaktif (`+ Baru`, filter pill, tombol aksi modal, dan tautan aksi) kini memiliki sensasi tekan pegas fisik (`active:scale-[0.96]`) dengan durasi transisi 80ms untuk *haptic-like feedback*.
+- **Fluid Floating Depth pada Kartu Berkas & Folder**:
+  - Hover pada kartu berkas maupun folder kini terangkat lembut `-3px` dengan bayangan *ambient depth* bertingkat (`shadow-2xl`), dan mikro-zoom pada ikon tipe berkas (`scale(1.08)`).
+- **Interactive List Row Slide**:
+  - Pada tampilan tabel/list, baris yang diarahkan kursor bergeser halus `translateX(3px)` disertai aksen *left indicator border* warna brand indigo.
+- **Action Icons Micro-Scale**:
+  - Ikon aksi cepat (*Unduh, Bagikan, Ganti Nama, Hapus*) membesar halus `scale(1.15)` saat disentuh kursor dan menyusut `scale(0.90)` saat diklik.
+- **Mac-Style QuickLook Preview (Shortcut Spasi)**:
+  - Pengguna dapat memilih berkas apa saja lalu menekan tombol **Spasi** di keyboard untuk membuka atau menutup pratinjau berkas secara instan (*QuickLook*) tanpa harus melakukan *double-click*.
+- **Spring Modals & Smooth Dropdown Glide**:
+  - Seluruh dialog modal (`newFolderModal`, `fileDetailModal`, `shareModal`, `confirmActionModal`, dll.) kini bertransisi masuk dengan kurva pegas *cubic-bezier(0.16, 1, 0.3, 1)* dan keluar secara memudar halus.
+  - Context menu dan dropdown profil meluncur dari atas (*transform-origin: top right*) dengan animasi mulus.
+- **Breathing Gentle Empty States & Light Beam Progress**:
+  - Ikon status kosong diberikan animasi melayang lembut (*gentle breathe*).
+  - Progress bar upload dock diperkaya efek kilau berkas cahaya (*shimmer light beam*).
+
 ## [v1.5.10] - 2026-11-28
 ### Dioptimalkan & Ditingkatkan (Optimasi Kecepatan & UI Unggah Berkas)
 - **Peningkatan Batas Unggah Langsung (Direct Stream Upload)**:
