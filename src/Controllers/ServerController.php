@@ -535,6 +535,69 @@ class ServerController
         $this->respondJson($result);
     }
 
+    public function storageAnalysis(): void
+    {
+        $db = Database::getConnection();
+        $uploadDir = StorageService::getUploadDir();
+
+        // Disk Partition Info
+        $diskTotal = @disk_total_space($uploadDir);
+        $diskFree = @disk_free_space($uploadDir);
+        $diskUsed = ($diskTotal !== false && $diskFree !== false) ? ($diskTotal - $diskFree) : 0;
+        $diskPercent = ($diskTotal !== false && $diskTotal > 0) ? round(($diskUsed / $diskTotal) * 100, 1) : 0.0;
+
+        // Aggregate User Quotas
+        $userQuotaStats = $db->query("
+            SELECT 
+                COUNT(*) as total_users,
+                COALESCE(SUM(storage_used), 0) as total_used,
+                COALESCE(SUM(storage_quota), 0) as total_quota
+            FROM users
+        ")->fetch(\PDO::FETCH_ASSOC);
+
+        $totalUsers = (int)($userQuotaStats['total_users'] ?? 0);
+        $totalUserStorage = (int)($userQuotaStats['total_used'] ?? 0);
+        $totalAllocatedQuota = (int)($userQuotaStats['total_quota'] ?? 0);
+        $allocatedQuotaPercent = $diskTotal > 0 ? round(($totalAllocatedQuota / $diskTotal) * 100, 1) : 0.0;
+
+        // Driver Breakdown (Local vs S3)
+        $driverBreakdown = StorageService::getServerStorageDriverBreakdown();
+
+        // Server Category Breakdown (All Files)
+        $categoryBreakdown = StorageService::getServerStorageCategoryBreakdown();
+
+        // Top Files Search
+        $search = trim($_GET['search'] ?? '');
+        $topFiles = StorageService::getServerTopFiles(50, $search);
+
+        // Top Users by Storage
+        $topUsers = StorageService::getUserStorageRankings(10);
+
+        // Storage Driver Configuration
+        $driver = \App\Config\Env::get('STORAGE_DRIVER', 'local');
+        $s3Configured = \App\Services\S3Client::isConfigured();
+        $s3Bucket = \App\Config\Env::get('S3_BUCKET', 'overheat');
+        $s3Endpoint = \App\Config\Env::get('S3_ENDPOINT', 'https://s3.cloudra.work');
+        $s3Region = \App\Config\Env::get('S3_REGION', 'default');
+
+        $currentUser = AuthService::user();
+        $csrfToken = AuthService::csrfToken();
+
+        require_once dirname(__DIR__) . '/Views/admin/storage_analysis.php';
+    }
+
+    public function adminDeleteFile(): void
+    {
+        $this->validateCsrf();
+        $fileId = (int)($_POST['file_id'] ?? 0);
+        if ($fileId <= 0) {
+            $this->respondJson(['success' => false, 'error' => 'ID berkas tidak valid.']);
+        }
+
+        $result = StorageService::adminDeleteFile($fileId);
+        $this->respondJson($result);
+    }
+
     private function validateCsrf(): void
     {
         $token = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;

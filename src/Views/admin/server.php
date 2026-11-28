@@ -39,6 +39,15 @@ $maintenanceActive = $globalSettings['maintenance_mode'] ?? false;
                     <svg id="themeIconMoon" class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
                 </button>
 
+                <a href="?action=server_storage" 
+                   class="inline-flex items-center h-9 px-2.5 sm:px-3.5 rounded-xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-semibold shadow-xs transition-colors" title="Analisis Kapasitas Server">
+                    <svg class="w-4 h-4 sm:mr-1.5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 11h16M16 15h.01M16 8h.01"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Kapasitas Server</span>
+                </a>
+
                 <a href="?action=about" 
                    class="inline-flex items-center h-9 px-2.5 sm:px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold shadow-xs transition-colors" title="Tentang Aplikasi & Pengembang">
                     <svg class="w-4 h-4 sm:mr-1.5 text-brand-600 dark:text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -158,7 +167,11 @@ $maintenanceActive = $globalSettings['maintenance_mode'] ?? false;
 
                 <div class="mt-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-xs text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span>Berkas Chunk Terbengkalai: <strong class="text-slate-800 dark:text-slate-200 font-mono"><?= $metrics['chunk_dirs'] ?> folder (<?= StorageService::formatBytes($metrics['chunk_bytes']) ?>)</strong></span>
-                    <button type="button" onclick="cleanChunks()" class="text-brand-600 dark:text-brand-400 font-bold hover:underline shrink-0 text-left sm:text-right">Bersihkan Sekarang →</button>
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="cleanChunks()" class="text-brand-600 dark:text-brand-400 font-bold hover:underline shrink-0 text-left sm:text-right">Bersihkan Chunk →</button>
+                        <span class="text-slate-300 dark:text-slate-600">|</span>
+                        <a href="?action=server_storage" class="text-indigo-600 dark:text-indigo-400 font-bold hover:underline shrink-0">Analisis Kapasitas Server →</a>
+                    </div>
                 </div>
             </div>
 

@@ -234,6 +234,10 @@ $myPublicSharesCount = isset($myPublicShares) ? count($myPublicShares) : 0;
                                     <svg class="w-4 h-4 mr-2.5 text-indigo-500 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
                                     Kelola Pengguna
                                 </a>
+                                <a href="?action=server_storage" class="flex items-center px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors">
+                                    <svg class="w-4 h-4 mr-2.5 text-indigo-500 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 11h16M16 15h.01M16 8h.01"></path></svg>
+                                    Kapasitas Server
+                                </a>
                                 <a href="?action=server" class="flex items-center px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors">
                                     <svg class="w-4 h-4 mr-2.5 text-indigo-500 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"></path></svg>
                                     Pengaturan Server & Webhook
@@ -383,6 +387,21 @@ $myPublicSharesCount = isset($myPublicShares) ? count($myPublicShares) : 0;
                             Analisis Kuota
                         </span>
                     </a>
+
+                    <?php if (!empty($user['role']) && $user['role'] === 'admin'): ?>
+                        <!-- Analisis Kapasitas Server (Khusus Admin) -->
+                        <a href="?action=server_storage" 
+                           class="flex items-center justify-between px-3.5 py-2 text-xs font-semibold rounded-xl text-indigo-700 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100/70 dark:hover:bg-indigo-900/50 border border-indigo-200/60 dark:border-indigo-800/60 transition-all shadow-2xs">
+                            <span class="flex items-center">
+                                <svg class="w-4 h-4 mr-3 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 11h16M16 15h.01M16 8h.01"></path>
+                                </svg>
+                                Kapasitas Server
+                            </span>
+                            <span class="px-1.5 py-0.2 rounded text-[9px] bg-indigo-600 text-white font-bold uppercase tracking-wider">Admin</span>
+                        </a>
+                    <?php endif; ?>
 
                     <!-- Log Aktivitas & Riwayat Unduhan -->
                     <a href="?action=drive&tab=activity_logs" 

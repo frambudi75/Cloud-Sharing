@@ -744,6 +744,189 @@ class StorageService
         ];
     }
 
+    public static function getServerStorageCategoryBreakdown(): array
+    {
+        $db = Database::getConnection();
+        $stmt = $db->query("SELECT mime_type, original_name, file_size FROM files WHERE deleted_at IS NULL");
+        $rows = $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
+
+        $categories = [
+            'images' => ['label' => 'Gambar', 'size' => 0, 'count' => 0, 'color' => '#f43f5e'],
+            'documents' => ['label' => 'Dokumen & PDF', 'size' => 0, 'count' => 0, 'color' => '#3b82f6'],
+            'videos' => ['label' => 'Video', 'size' => 0, 'count' => 0, 'color' => '#f59e0b'],
+            'archives' => ['label' => 'Arsip & ZIP', 'size' => 0, 'count' => 0, 'color' => '#10b981'],
+            'audio' => ['label' => 'Audio', 'size' => 0, 'count' => 0, 'color' => '#6366f1'],
+            'others' => ['label' => 'Lainnya', 'size' => 0, 'count' => 0, 'color' => '#64748b'],
+        ];
+
+        foreach ($rows as $row) {
+            $mime = strtolower((string)$row['mime_type']);
+            $ext = strtolower(pathinfo((string)$row['original_name'], PATHINFO_EXTENSION));
+            $size = (int)$row['file_size'];
+
+            if (str_starts_with($mime, 'image/') || in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'ico'], true)) {
+                $categories['images']['size'] += $size;
+                $categories['images']['count']++;
+            } elseif ($mime === 'application/pdf' || in_array($ext, ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv'], true)) {
+                $categories['documents']['size'] += $size;
+                $categories['documents']['count']++;
+            } elseif (str_starts_with($mime, 'video/') || in_array($ext, ['mp4', 'mkv', 'avi', 'mov', 'webm'], true)) {
+                $categories['videos']['size'] += $size;
+                $categories['videos']['count']++;
+            } elseif (in_array($mime, ['application/zip', 'application/x-rar-compressed', 'application/x-tar', 'application/gzip', 'application/x-7z-compressed'], true) || in_array($ext, ['zip', 'rar', '7z', 'tar', 'gz'], true)) {
+                $categories['archives']['size'] += $size;
+                $categories['archives']['count']++;
+            } elseif (str_starts_with($mime, 'audio/') || in_array($ext, ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac', 'wma'], true)) {
+                $categories['audio']['size'] += $size;
+                $categories['audio']['count']++;
+            } else {
+                $categories['others']['size'] += $size;
+                $categories['others']['count']++;
+            }
+        }
+
+        return $categories;
+    }
+
+    public static function getServerStorageDriverBreakdown(): array
+    {
+        $db = Database::getConnection();
+        $sql = "
+            SELECT 
+                COUNT(*) as total_files,
+                COALESCE(SUM(file_size), 0) as total_bytes,
+                SUM(CASE WHEN storage_path LIKE 's3://%' OR storage_path LIKE 's3:%' THEN 1 ELSE 0 END) as s3_count,
+                COALESCE(SUM(CASE WHEN storage_path LIKE 's3://%' OR storage_path LIKE 's3:%' THEN file_size ELSE 0 END), 0) as s3_bytes,
+                SUM(CASE WHEN storage_path NOT LIKE 's3://%' AND storage_path NOT LIKE 's3:%' THEN 1 ELSE 0 END) as local_count,
+                COALESCE(SUM(CASE WHEN storage_path NOT LIKE 's3://%' AND storage_path NOT LIKE 's3:%' THEN file_size ELSE 0 END), 0) as local_bytes
+            FROM files 
+            WHERE deleted_at IS NULL
+        ";
+        $row = $db->query($sql)->fetch(PDO::FETCH_ASSOC);
+        return [
+            'total_files' => (int)($row['total_files'] ?? 0),
+            'total_bytes' => (int)($row['total_bytes'] ?? 0),
+            's3_count'    => (int)($row['s3_count'] ?? 0),
+            's3_bytes'    => (int)($row['s3_bytes'] ?? 0),
+            'local_count' => (int)($row['local_count'] ?? 0),
+            'local_bytes' => (int)($row['local_bytes'] ?? 0),
+        ];
+    }
+
+    public static function getServerTopFiles(int $limit = 50, string $search = ''): array
+    {
+        $db = Database::getConnection();
+        $params = [':limit' => $limit];
+        $whereSearch = "";
+        if (!empty($search)) {
+            $whereSearch = " AND (f.original_name LIKE :search OR u.username LIKE :search OR u.name LIKE :search) ";
+            $params[':search'] = '%' . $search . '%';
+        }
+
+        $sql = "
+            SELECT 
+                f.id, f.user_id, f.folder_id, f.original_name, f.storage_filename, 
+                f.storage_path, f.mime_type, f.file_size, f.created_at,
+                u.username, u.name as user_name, u.email as user_email, u.avatar as user_avatar,
+                fld.name as folder_name
+            FROM files f
+            JOIN users u ON f.user_id = u.id
+            LEFT JOIN folders fld ON f.folder_id = fld.id
+            WHERE f.deleted_at IS NULL {$whereSearch}
+            ORDER BY f.file_size DESC
+            LIMIT :limit
+        ";
+
+        $stmt = $db->prepare($sql);
+        foreach ($params as $k => $v) {
+            if ($k === ':limit') {
+                $stmt->bindValue($k, $v, PDO::PARAM_INT);
+            } else {
+                $stmt->bindValue($k, $v, PDO::PARAM_STR);
+            }
+        }
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public static function getUserStorageRankings(int $limit = 10): array
+    {
+        $db = Database::getConnection();
+        $sql = "
+            SELECT 
+                u.id, u.username, u.name, u.email, u.role, u.status, u.avatar,
+                u.storage_used, u.storage_quota,
+                (SELECT COUNT(*) FROM files f WHERE f.user_id = u.id AND f.deleted_at IS NULL) as file_count
+            FROM users u
+            ORDER BY u.storage_used DESC
+            LIMIT :limit
+        ";
+        $stmt = $db->prepare($sql);
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public static function adminDeleteFile(int $fileId): array
+    {
+        $db = Database::getConnection();
+        $stmt = $db->prepare("
+            SELECT id, user_id, original_name, storage_filename, storage_path, file_size 
+            FROM files 
+            WHERE id = :id 
+            LIMIT 1
+        ");
+        $stmt->execute([':id' => $fileId]);
+        $file = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$file) {
+            return ['success' => false, 'error' => 'Berkas tidak ditemukan.'];
+        }
+
+        $userId = (int)$file['user_id'];
+        $fullPath = self::getFullPath($file['storage_path'], $file['storage_filename']);
+
+        $db->beginTransaction();
+        try {
+            $deleteStmt = $db->prepare("DELETE FROM files WHERE id = :id");
+            $deleteStmt->execute([':id' => $fileId]);
+
+            $updateQuotaStmt = $db->prepare("
+                UPDATE users SET storage_used = GREATEST(0, CAST(storage_used AS SIGNED) - :size) WHERE id = :user_id
+            ");
+            $updateQuotaStmt->execute([':size' => (int) $file['file_size'], ':user_id' => $userId]);
+
+            $db->commit();
+
+            ActivityLogService::log(
+                $userId,
+                'admin_permanent_delete',
+                $file['original_name'],
+                'Hapus permanen oleh Admin (' . self::formatBytes((int)$file['file_size']) . ')',
+                $fileId
+            );
+
+            if (self::isS3Path($file['storage_path'])) {
+                try {
+                    $s3 = new S3Client();
+                    $s3Key = self::getS3Key($file['storage_path'], $file['storage_filename']);
+                    $s3->deleteObject($s3Key);
+                } catch (\Throwable $e) {
+                    error_log("Gagal menghapus file S3 oleh admin: " . $e->getMessage());
+                }
+            } else {
+                if (file_exists($fullPath)) {
+                    @unlink($fullPath);
+                }
+            }
+
+            return ['success' => true];
+        } catch (\Exception $e) {
+            $db->rollBack();
+            return ['success' => false, 'error' => 'Gagal menghapus berkas: ' . $e->getMessage()];
+        }
+    }
+
     private static function getUploadErrorMessage(int $errorCode): string
     {
         return match ($errorCode) {

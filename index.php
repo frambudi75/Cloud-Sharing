@@ -220,6 +220,12 @@ switch ($action) {
     case 'test_s3':
         (new ServerController())->testS3();
         break;
+    case 'server_storage':
+        (new ServerController())->storageAnalysis();
+        break;
+    case 'admin_delete_file':
+        (new ServerController())->adminDeleteFile();
+        break;
     case 'get_global_logs':
         (new ServerController())->getGlobalLogs();
         break;

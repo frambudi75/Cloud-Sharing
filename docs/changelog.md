@@ -2,6 +2,31 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.9] - 2026-11-28
+### Ditambahkan & Ditingkatkan (Halaman Analisis Kapasitas Penyimpanan Server Khusus Admin)
+- **Halaman Khusus Analisis Kapasitas Server (`?action=server_storage`)**:
+  - Dibuat halaman manajemen kapasitas komprehensif khusus untuk *Role Admin* (`AuthService::requireAdmin()`).
+  - **4 Kartu Metrik Utama (KPIs)**:
+    - *Partisi Disk Server Fisik*: Ruang terpakai, sisa bebas, dan persentase gauge.
+    - *Cloudra S3 Object Storage*: Status driver, nama bucket (`overheat`), kuota 100 GB, jumlah objek, dan ukuran terpakai.
+    - *Total Berkas Server*: Akumulasi jumlah berkas aktif dan total ukuran berkas di seluruh server.
+    - *Alokasi Kuota Pengguna*: Jumlah akun pengguna, akumulasi pemakaian kuota user, dan total kuota yang dialokasikan.
+  - **Rincian Segmented Bar & Kategori Berkas Seluruh Server**:
+    - Bilah horizontal segmented multi-warna proporsional terhadap total kapasitas server.
+    - 6 Kartu statistik kategori berkas (Gambar, Dokumen & PDF, Video, Arsip & ZIP, Audio, dan Lainnya) yang menghitung seluruh berkas dari semua pengguna.
+  - **Distribusi Driver Penyimpanan**:
+    - Pembanding visual antara berkas yang tersimpan di *Local Disk Storage* vs *Cloudra S3 Object Storage*.
+  - **Peringkat 10 Pengguna Pemakai Kuota Terbesar (Top Storage Consumers)**:
+    - Tabel ranking pemakaian kuota per akun pengguna beserta persentase pemakaian kuota masing-masing.
+  - **Tabel 50 Berkas Terbesar di Seluruh Server**:
+    - Menampilkan 50 berkas terbesar dari seluruh pengguna dengan ranking, nama berkas, pemilik berkas (avatar, nama, username), lokasi driver (S3 vs Lokal), ukuran berkas & proporsi terhadap total server, tanggal unggah, serta tombol aksi cepat (Unduh & Hapus Permanen oleh Admin).
+  - **Pencarian Cepat Berkas Terbesar**:
+    - Input pencarian untuk memfilter berkas terbesar berdasarkan nama berkas atau nama pemilik.
+  - **Aksi Hapus Berkas oleh Admin (`?action=admin_delete_file`)**:
+    - Admin dapat menghapus berkas raksasa/abusive langsung dari halaman analisis dengan konfirmasi modal dan pengembalian kuota user secara atomik.
+  - **Integrasi Navigasi Admin**:
+    - Tombol pintasan "Kapasitas Server" di sidebar kiri (khusus Admin), dropdown menu profil, serta bilah navigasi atas halaman Kelola Pengguna dan Pengaturan Server.
+
 ## [v1.5.8] - 2026-11-28
 ### Ditambahkan & Ditingkatkan (Integrasi S3-Compatible Object Storage)
 - **Klien S3 Mandiri Ringan (Zero-Dependency S3 Client)**:
