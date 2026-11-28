@@ -14,48 +14,52 @@ require_once dirname(__DIR__) . '/layouts/header.php';
         animation: shakeError 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
     }
 
-    /* Subtle Authentic Indonesian Batik Kawung Motif */
-    .bg-batik-pattern {
+    /* Ambient Clean Stage - Deep, elegant depth without noisy tiling */
+    .login-stage {
         background-color: #f8fafc;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%230f172a' stroke-width='1.2' stroke-opacity='0.045'%3E%3Cellipse cx='40' cy='24' rx='8' ry='16'/%3E%3Cellipse cx='40' cy='56' rx='8' ry='16'/%3E%3Cellipse cx='24' cy='40' rx='16' ry='8'/%3E%3Cellipse cx='56' cy='40' rx='16' ry='8'/%3E%3Ccircle cx='40' cy='40' r='3' fill='%230f172a' fill-opacity='0.045'/%3E%3Ccircle cx='40' cy='24' r='1.5' fill='%230f172a' fill-opacity='0.045'/%3E%3Ccircle cx='40' cy='56' r='1.5' fill='%230f172a' fill-opacity='0.045'/%3E%3Ccircle cx='24' cy='40' r='1.5' fill='%230f172a' fill-opacity='0.045'/%3E%3Ccircle cx='56' cy='40' r='1.5' fill='%230f172a' fill-opacity='0.045'/%3E%3Cellipse cx='0' cy='24' rx='8' ry='16'/%3E%3Cellipse cx='24' cy='0' rx='16' ry='8'/%3E%3Ccircle cx='0' cy='0' r='3' fill='%230f172a' fill-opacity='0.045'/%3E%3Cellipse cx='80' cy='24' rx='8' ry='16'/%3E%3Cellipse cx='56' cy='0' rx='16' ry='8'/%3E%3Ccircle cx='80' cy='0' r='3' fill='%230f172a' fill-opacity='0.045'/%3E%3Cellipse cx='0' cy='56' rx='8' ry='16'/%3E%3Cellipse cx='24' cy='80' rx='16' ry='8'/%3E%3Ccircle cx='0' cy='80' r='3' fill='%230f172a' fill-opacity='0.045'/%3E%3Cellipse cx='80' cy='56' rx='8' ry='16'/%3E%3Cellipse cx='56' cy='80' rx='16' ry='8'/%3E%3Ccircle cx='80' cy='80' r='3' fill='%230f172a' fill-opacity='0.045'/%3E%3Cpath d='M40 0 L43 5 L40 10 L37 5 Z' fill='%230f172a' fill-opacity='0.045'/%3E%3Cpath d='M40 70 L43 75 L40 80 L37 75 Z' fill='%230f172a' fill-opacity='0.045'/%3E%3Cpath d='M0 40 L5 43 L10 40 L5 37 Z' fill='%230f172a' fill-opacity='0.045'/%3E%3Cpath d='M70 40 L75 43 L80 40 L75 37 Z' fill='%230f172a' fill-opacity='0.045'/%3E%3C/g%3E%3C/svg%3E");
+        background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(99, 102, 241, 0.08), transparent 70%);
     }
 
-    .dark .bg-batik-pattern {
-        background-color: #020617;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='1.2' stroke-opacity='0.04'%3E%3Cellipse cx='40' cy='24' rx='8' ry='16'/%3E%3Cellipse cx='40' cy='56' rx='8' ry='16'/%3E%3Cellipse cx='24' cy='40' rx='16' ry='8'/%3E%3Cellipse cx='56' cy='40' rx='16' ry='8'/%3E%3Ccircle cx='40' cy='40' r='3' fill='%23ffffff' fill-opacity='0.04'/%3E%3Ccircle cx='40' cy='24' r='1.5' fill='%23ffffff' fill-opacity='0.04'/%3E%3Ccircle cx='40' cy='56' r='1.5' fill='%23ffffff' fill-opacity='0.04'/%3E%3Ccircle cx='24' cy='40' r='1.5' fill='%23ffffff' fill-opacity='0.04'/%3E%3Ccircle cx='56' cy='40' r='1.5' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cellipse cx='0' cy='24' rx='8' ry='16'/%3E%3Cellipse cx='24' cy='0' rx='16' ry='8'/%3E%3Ccircle cx='0' cy='0' r='3' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cellipse cx='80' cy='24' rx='8' ry='16'/%3E%3Cellipse cx='56' cy='0' rx='16' ry='8'/%3E%3Ccircle cx='80' cy='0' r='3' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cellipse cx='0' cy='56' rx='8' ry='16'/%3E%3Cellipse cx='24' cy='80' rx='16' ry='8'/%3E%3Ccircle cx='0' cy='80' r='3' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cellipse cx='80' cy='56' rx='8' ry='16'/%3E%3Cellipse cx='56' cy='80' rx='16' ry='8'/%3E%3Ccircle cx='80' cy='80' r='3' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cpath d='M40 0 L43 5 L40 10 L37 5 Z' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cpath d='M40 70 L43 75 L40 80 L37 75 Z' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cpath d='M0 40 L5 43 L10 40 L5 37 Z' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cpath d='M70 40 L75 43 L80 40 L75 37 Z' fill='%23ffffff' fill-opacity='0.04'/%3E%3C/g%3E%3C/svg%3E");
+    .dark .login-stage {
+        background-color: #080c14;
+        background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(99, 102, 241, 0.18), transparent 70%);
     }
 </style>
 
-<div class="min-h-screen flex flex-col justify-between bg-batik-pattern text-slate-900 dark:text-slate-100 font-sans antialiased p-4 sm:p-6">
+<div class="login-stage min-h-screen flex flex-col justify-between text-slate-900 dark:text-slate-100 font-sans antialiased p-4 sm:p-6 relative select-none">
 
-    <!-- Top Navigation: Theme Toggle -->
-    <header class="w-full max-w-sm mx-auto flex items-center justify-end">
+    <!-- Top Right Theme Toggle (Fixed, compact pill - avoids CSS header conflict) -->
+    <div class="fixed top-4 right-4 sm:top-6 sm:right-6 z-20">
         <button type="button" id="themeToggleBtn" onclick="toggleDarkMode()" 
-                class="h-8 w-8 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 transition-colors" 
-                title="Ganti Mode Terang / Gelap">
+                class="h-9 w-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm hover:bg-slate-100 dark:hover:bg-slate-800/90 flex items-center justify-center text-slate-600 dark:text-slate-400 transition-all shadow-xs focus:outline-none" 
+                title="Ganti Mode Terang / Gelap"
+                aria-label="Toggle tema terang/gelap">
             <svg id="themeIconSun" class="w-4 h-4 hidden text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
             <svg id="themeIconMoon" class="w-4 h-4 text-slate-600 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
         </button>
-    </header>
+    </div>
+
+    <!-- Spacer for top balance -->
+    <div class="h-6"></div>
 
     <!-- Center: Grounded Minimalist Login Box -->
-    <main class="w-full max-w-sm mx-auto my-auto">
+    <main class="w-full max-w-[400px] mx-auto my-auto z-10">
 
         <!-- Brand Icon & Header -->
         <div class="text-center mb-6">
-            <div class="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs mb-3.5">
+            <div class="inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs mb-3.5">
                 <img src="assets/img/favicon.svg" alt="Cloud Sharing Logo" class="h-6 w-6">
             </div>
-            <h1 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+            <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
                 Cloud Sharing
             </h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 Penyimpanan berkas mandiri • Masuk ke akun Anda
             </p>
         </div>
 
         <!-- Login Form Card -->
-        <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-sm p-6 sm:p-7 <?= !empty($error) ? 'shake-error' : '' ?>">
+        <div class="bg-white dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-xl shadow-slate-200/40 dark:shadow-2xl dark:shadow-black/60 p-6 sm:p-7 <?= !empty($error) ? 'shake-error' : '' ?>">
 
             <!-- Error Notice -->
             <?php if (!empty($error)): ?>
@@ -76,7 +80,7 @@ require_once dirname(__DIR__) . '/layouts/header.php';
                         Nama Pengguna atau Email
                     </label>
                     <input id="username" name="username" type="text" autocomplete="username" required autofocus
-                           class="block w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-slate-900 dark:focus:border-white focus:ring-1 focus:ring-slate-900 dark:focus:ring-white text-xs sm:text-sm transition-colors outline-none"
+                           class="block w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 dark:focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 text-xs sm:text-sm transition-colors outline-none"
                            placeholder="username atau email">
                 </div>
 
@@ -89,7 +93,7 @@ require_once dirname(__DIR__) . '/layouts/header.php';
                     </div>
                     <div class="relative">
                         <input id="password" name="password" type="password" autocomplete="current-password" required
-                               class="block w-full h-10 pl-3 pr-10 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-slate-900 dark:focus:border-white focus:ring-1 focus:ring-slate-900 dark:focus:ring-white text-xs sm:text-sm transition-colors outline-none"
+                               class="block w-full h-10 pl-3 pr-10 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 dark:focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 text-xs sm:text-sm transition-colors outline-none"
                                placeholder="••••••••">
                         <button type="button" onclick="togglePasswordVisibility()" 
                                 class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors focus:outline-none"
@@ -122,10 +126,10 @@ require_once dirname(__DIR__) . '/layouts/header.php';
                     </label>
                 </div>
 
-                <!-- Submit Button: Solid Linear/Vercel Style -->
+                <!-- Submit Button: High-Contrast Solid Action Button -->
                 <div class="pt-2">
                     <button type="submit" id="submitBtn"
-                            class="w-full h-10 rounded-lg bg-slate-900 hover:bg-slate-800 text-white dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100 font-semibold text-xs transition-colors flex items-center justify-center active:scale-[0.98]">
+                            class="w-full h-10 rounded-lg bg-slate-900 hover:bg-slate-800 text-white dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100 font-semibold text-xs sm:text-sm transition-all shadow-xs flex items-center justify-center active:scale-[0.98] cursor-pointer">
                         <span id="btnText">Masuk</span>
                         <svg id="btnSpinner" class="hidden animate-spin ml-2 h-3.5 w-3.5 text-current" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -140,7 +144,7 @@ require_once dirname(__DIR__) . '/layouts/header.php';
     </main>
 
     <!-- Clean Footer -->
-    <footer class="w-full max-w-sm mx-auto text-center text-[11px] text-slate-400 dark:text-slate-500 font-mono py-2 flex items-center justify-center gap-2">
+    <footer class="w-full max-w-sm mx-auto text-center text-[11px] text-slate-400 dark:text-slate-500 font-mono py-2 flex items-center justify-center gap-2 z-10">
         <span>&copy; <?= date('Y') ?> Cloud Sharing</span>
         <span>•</span>
         <a href="https://github.com/frambudi75" target="_blank" rel="noopener noreferrer" class="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">@frambudi75</a>

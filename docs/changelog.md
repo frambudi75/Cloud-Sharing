@@ -2,6 +2,18 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.18] - 2026-11-28
+### Diperbaiki & Disempurnakan (Perbaikan Theme Toggle & Ambient Login Stage)
+- **Perbaikan Theme Toggle Memanjang di Dark Mode**:
+  - Mengisolasi tombol toggle tema ke posisi `fixed top-4 right-4 sm:top-6 sm:right-6 z-20` sebagai *compact rounded button* independen.
+  - Menghapus tag `<header>` pada view login yang sebelumnya memicu aturan global `html.dark header { background-color: ... }` sehingga tidak ada lagi kotak bar horizontal gelap yang memanjang.
+- **Pembersihan Latar Belakang (Ambient Depth)**:
+  - Mengganti motif tiling berulang yang tampak seperti noise/kisi-kisi layar (*screen-door effect*) dengan gradasi ambient halus (*soft radial depth*).
+  - Mode gelap menghadirkan latar slate pekat yang teduh dan modern (`#080c14` dengan atmospheric radial indigo 18%).
+  - Mode terang menggunakan kanvas bersih netral dengan kedalaman halus tanpa distraksi visual.
+- **Penyempurnaan Proporsi Kartu Login**:
+  - Mengoptimalkan lebar kontainer (`max-w-[400px]`), bayangan bertingkat (*multi-layer elevation shadow*), dan tombol aksi berkontras tinggi yang nyaman disentuh dan dilihat.
+
 ## [v1.5.17] - 2026-11-28
 ### Ditambahkan (Latar Belakang Motif Batik Kawung Elegan & Halus)
 - **Motif Batik Kawung Geometris Nusantara**:
