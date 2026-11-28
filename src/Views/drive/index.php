@@ -314,6 +314,19 @@ $myPublicSharesCount = isset($myPublicShares) ? count($myPublicShares) : 0;
                             </div>
                         </button>
 
+                        <button type="button" onclick="triggerFolderUpload(); closeSidebarNewMenu();" 
+                                class="w-full flex items-center gap-3 px-3.5 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors">
+                            <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                                </svg>
+                            </span>
+                            <div class="text-left">
+                                <div class="font-bold text-slate-800 dark:text-slate-100">Upload Folder</div>
+                                <div class="text-[10px] text-slate-400">Unggah satu folder sekaligus</div>
+                            </div>
+                        </button>
+
                         <button type="button" onclick="openNewTextFileModal(); closeSidebarNewMenu();" 
                                 class="w-full flex items-center gap-3 px-3.5 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors">
                             <span class="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
@@ -608,7 +621,6 @@ $myPublicSharesCount = isset($myPublicShares) ? count($myPublicShares) : 0;
                                 </svg>
                                 Upload Folder
                             </label>
-                            <input type="file" id="folderUploadInput" class="hidden" webkitdirectory directory multiple>
                             <label for="fileUploadInput" 
                                    class="inline-flex items-center h-8 px-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white text-xs font-bold shadow-xs shadow-brand-500/20 transition-all cursor-pointer btn-tactile">
                                 <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -618,6 +630,7 @@ $myPublicSharesCount = isset($myPublicShares) ? count($myPublicShares) : 0;
                             </label>
                         </div>
                         <input type="file" id="fileUploadInput" class="hidden" multiple>
+                        <input type="file" id="folderUploadInput" class="hidden" webkitdirectory directory multiple>
                     <?php endif; ?>
                 </div>
 
@@ -1918,6 +1931,13 @@ $myPublicSharesCount = isset($myPublicShares) ? count($myPublicShares) : 0;
                 <span>Unggah Berkas</span>
                 <span class="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                </span>
+            </button>
+            <button type="button" onclick="triggerFolderUpload(); toggleMobileFab();" 
+                    class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 text-slate-800 dark:text-white shadow-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50">
+                <span>Unggah Folder</span>
+                <span class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
                 </span>
             </button>
             <button type="button" onclick="openNewFolderModal(); toggleMobileFab();" 

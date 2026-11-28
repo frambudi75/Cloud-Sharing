@@ -674,6 +674,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    window.triggerFolderUpload = function () {
+        const folderInput = document.getElementById('folderUploadInput');
+        if (folderInput) {
+            folderInput.click();
+        } else {
+            // Pindah ke tab Drive Saya dan buka folder chooser
+            window.location.href = '?action=drive&tab=my_drive&trigger_folder_upload=1';
+        }
+    };
+
     window.toggleSidebarNewMenu = function (e) {
         if (e) e.stopPropagation();
         const dropdown = document.getElementById('sidebarNewMenuDropdown');
@@ -1333,6 +1343,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         return f;
                     });
                     handleFiles(files);
+                } else {
+                    showToast('⚠️ Folder kosong atau tidak ada berkas yang dipilih.', 'warning');
                 }
                 folderUploadInput.value = '';
             };
@@ -1367,6 +1379,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const droppedFiles = await scanDataTransferItems(e.dataTransfer);
                 if (droppedFiles && droppedFiles.length > 0) {
                     handleFiles(droppedFiles);
+                } else {
+                    showToast('⚠️ Folder kosong atau tidak ada berkas di dalamnya.', 'warning');
                 }
             });
         }
@@ -1559,6 +1573,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const droppedFiles = await scanDataTransferItems(e.dataTransfer);
         if (droppedFiles && droppedFiles.length > 0) {
             handleFiles(droppedFiles);
+        } else {
+            showToast('⚠️ Folder kosong atau tidak ada berkas di dalamnya.', 'warning');
         }
     });
 

@@ -2,6 +2,14 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.15] - 2026-11-28
+### Diperbaiki & Disempurnakan (Integrasi Menu Upload Folder & Feedback Validasi)
+- **Aksesibilitas Menu "Upload Folder" di Segala Tampilan**:
+  - Menambahkan aksi *"Upload Folder"* ke dalam dropdown utama **"+ Baru"** di sidebar desktop dan menu **Mobile FAB**.
+  - Memindahkan input native `folderUploadInput` ke level global DOM agar selalu dapat dipicu (`triggerFolderUpload()`) dari navigasi mana pun.
+- **Validasi & Umpan Balik Folder Kosong**:
+  - Memberikan notifikasi toast informatif (*"⚠️ Folder kosong atau tidak ada berkas di dalamnya"*) jika pengguna memilih atau mendrag folder kosong, mencegah proses menggantung tanpa umpan balik.
+
 ## [v1.5.14] - 2026-11-28
 ### Ditambahkan (Folder Drag & Drop Upload & Floating Mini Audio Player)
 - **Unggah Seluruh Folder Sekaligus (Folder Drag & Drop Upload + Folder Input Picker)**:
