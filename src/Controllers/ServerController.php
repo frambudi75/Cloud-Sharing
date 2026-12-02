@@ -61,11 +61,13 @@ class ServerController
         $webhookDeliveries = WebhookService::getRecentDeliveries(8);
 
         // Global System Settings
+        $activeDriver = StorageService::getActiveDriver();
         $globalSettings = [
             'default_user_quota_gb' => (float) SettingService::get('default_user_quota_gb', '5'),
             'default_share_expiry'  => (string) SettingService::get('default_share_expiry', 'never'),
             'maintenance_mode'      => SettingService::get('maintenance_mode', '0') === '1',
             'maintenance_message'   => (string) SettingService::get('maintenance_message', 'Sistem Cloud Sharing sedang dalam proses pemeliharaan rutin. Silakan coba kembali dalam beberapa saat.'),
+            'storage_driver'        => $activeDriver,
         ];
 
         // Global Activity Logs (Paginated)
@@ -107,7 +109,7 @@ class ServerController
             'uptime'              => $loadAndMem['uptime'],
             'chunk_dirs'          => $chunkStats['count'],
             'chunk_bytes'         => $chunkStats['bytes'],
-            'storage_driver'      => \App\Config\Env::get('STORAGE_DRIVER', 'local'),
+            'storage_driver'      => $activeDriver,
             's3_configured'       => \App\Services\S3Client::isConfigured(),
             's3_endpoint'         => \App\Config\Env::get('S3_ENDPOINT', 'https://s3.cloudra.work'),
             's3_bucket'           => \App\Config\Env::get('S3_BUCKET', 'overheat'),
@@ -136,23 +138,37 @@ class ServerController
             $maintenanceMessage = 'Sistem Cloud Sharing sedang dalam pemeliharaan rutin. Harap tunggu beberapa saat.';
         }
 
+        $storageDriver = trim($_POST['storage_driver'] ?? StorageService::getActiveDriver());
+        if (!in_array($storageDriver, ['local', 's3'], true)) {
+            $storageDriver = 'local';
+        }
+        if ($storageDriver === 's3' && !\App\Services\S3Client::isConfigured()) {
+            $this->respondJson([
+                'success' => false,
+                'error'   => 'Cloudra S3 belum dikonfigurasi pada environment (.env). Tidak dapat mengaktifkan driver S3.'
+            ]);
+            return;
+        }
+
         SettingService::set('default_user_quota_gb', (string) $defaultQuota);
         SettingService::set('default_share_expiry', $defaultExpiry);
         SettingService::set('maintenance_mode', $maintenanceMode);
         SettingService::set('maintenance_message', $maintenanceMessage);
+        SettingService::set('storage_driver', $storageDriver);
 
         $admin = AuthService::user();
         ActivityLogService::log(
             (int) ($admin['id'] ?? 0),
             'system_settings',
             'Pengaturan Global Diperbarui',
-            "Default Kuota: {$defaultQuota} GB | Expiry: {$defaultExpiry} | Maintenance: " . ($maintenanceMode === '1' ? 'ON' : 'OFF')
+            "Driver: " . strtoupper($storageDriver) . " | Default Kuota: {$defaultQuota} GB | Expiry: {$defaultExpiry} | Maintenance: " . ($maintenanceMode === '1' ? 'ON' : 'OFF')
         );
 
         $this->respondJson([
             'success'          => true,
             'message'          => 'Pengaturan global aplikasi berhasil disimpan.',
-            'maintenance_mode' => $maintenanceMode === '1'
+            'maintenance_mode' => $maintenanceMode === '1',
+            'storage_driver'   => $storageDriver
         ]);
     }
 
@@ -574,7 +590,7 @@ class ServerController
         $topUsers = StorageService::getUserStorageRankings(10);
 
         // Storage Driver Configuration
-        $driver = \App\Config\Env::get('STORAGE_DRIVER', 'local');
+        $driver = StorageService::getActiveDriver();
         $s3Configured = \App\Services\S3Client::isConfigured();
         $s3Bucket = \App\Config\Env::get('S3_BUCKET', 'overheat');
         $s3Endpoint = \App\Config\Env::get('S3_ENDPOINT', 'https://s3.cloudra.work');

@@ -2,7 +2,16 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
-## [v1.5.19] - 2026-11-28
+## [v1.5.20] - 2026-12-02
+### Ditambahkan (Switch Driver Penyimpanan Dinamis: Local Disk ↔ Cloudra S3)
+- **Pengaturan Driver Penyimpanan di Panel Admin (`?action=server`)**:
+  - Menambahkan pilihan **Driver Penyimpanan Utama** (*Local Disk Storage* vs *Cloudra S3 Object Storage*) pada kartu Pengaturan Global Aplikasi.
+  - Admin dapat menonaktifkan penyimpanan ke Cloudra S3 dan beralih ke disk lokal kapan saja secara instan tanpa perlu mengubah file `.env` atau me-restart container.
+- **Resolusi Driver Dinamis (`StorageService::getActiveDriver()`)**:
+  - Memprioritaskan nilai `storage_driver` dari tabel `system_settings` dengan fallback otomatis ke `STORAGE_DRIVER` di `.env`.
+  - Berkas lama yang sudah tersimpan di S3 maupun Local Disk tetap dapat diakses, diunduh, dan dihapus secara normal karena lokasi fisik diperiksa per-berkas.
+
+## [v1.5.19] - 2026-12-02
 ### Diperbaiki (Sinkronisasi Aset Produksi & Perbaikan Pengunggahan Folder Penuh)
 - **Sinkronisasi Total `public/assets/js/drive.js`**:
   - Menyelaraskan berkas `public/assets/js/drive.js` yang digunakan oleh Docker Nginx produksi dengan `assets/js/drive.js`. Sebelumnya pada server Nginx termuat berkas lama sehingga fitur unggah folder tidak terpicu.

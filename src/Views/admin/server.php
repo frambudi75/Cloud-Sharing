@@ -316,9 +316,9 @@ $maintenanceActive = $globalSettings['maintenance_mode'] ?? false;
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Object Storage</span>
                     <?php if ($metrics['storage_driver'] === 's3'): ?>
-                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400">S3 Driver</span>
+                        <span id="activeStorageDriverBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400">S3 Driver</span>
                     <?php else: ?>
-                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500">Local Driver</span>
+                        <span id="activeStorageDriverBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500">Local Driver</span>
                     <?php endif; ?>
                 </div>
                 <div class="mt-4 space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
@@ -532,6 +532,39 @@ $maintenanceActive = $globalSettings['maintenance_mode'] ?? false;
                             <option value="30d" <?= $globalSettings['default_share_expiry'] === '30d' ? 'selected' : '' ?>>30 Hari</option>
                         </select>
                         <p class="text-[11px] text-slate-400">Pilihan masa aktif yang otomatis terpilih saat pengguna membagikan berkas.</p>
+                    </div>
+                </div>
+
+                <!-- Storage Driver Switch (Local Disk vs Cloudra S3) -->
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 space-y-3">
+                    <div>
+                        <label class="text-sm font-bold text-slate-900 dark:text-white flex items-center">
+                            <span>Driver Penyimpanan Utama (Unggahan Baru)</span>
+                        </label>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pilih lokasi tujuan penyimpanan untuk setiap berkas baru yang diunggah. Berkas lama tetap dapat diakses dan diunduh secara normal dari lokasinya masing-masing.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="relative flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-all <?= ($globalSettings['storage_driver'] ?? 'local') === 'local' ? 'border-brand-500 bg-white dark:bg-slate-900 ring-1 ring-brand-500/30' : 'border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 hover:border-slate-300 dark:hover:border-slate-600' ?>">
+                            <input type="radio" name="storage_driver" value="local" <?= ($globalSettings['storage_driver'] ?? 'local') === 'local' ? 'checked' : '' ?> class="mt-0.5 text-brand-600 focus:ring-brand-500">
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                    <span>📁 Local Disk Storage</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Simpan langsung di disk server lokal. Menonaktifkan upload ke Cloudra S3.</p>
+                            </div>
+                        </label>
+
+                        <label class="relative flex items-start gap-3 p-3.5 rounded-xl border transition-all <?= !$metrics['s3_configured'] ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer' ?> <?= ($globalSettings['storage_driver'] ?? 'local') === 's3' ? 'border-amber-500 bg-white dark:bg-slate-900 ring-1 ring-amber-500/30' : 'border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 hover:border-slate-300 dark:hover:border-slate-600' ?>">
+                            <input type="radio" name="storage_driver" value="s3" <?= ($globalSettings['storage_driver'] ?? 'local') === 's3' ? 'checked' : '' ?> <?= !$metrics['s3_configured'] ? 'disabled' : '' ?> class="mt-0.5 text-amber-600 focus:ring-amber-500">
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                    <span>☁️ Cloudra S3 Object Storage</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                    <?= $metrics['s3_configured'] ? 'Simpan ke bucket S3 (' . htmlspecialchars($metrics['s3_bucket']) . ').' : 'Kredensial S3 belum dikonfigurasi di .env.' ?>
+                                </p>
+                            </div>
+                        </label>
                     </div>
                 </div>
 
@@ -1215,6 +1248,16 @@ async function saveGlobalSettings(e) {
                 noticeBanner.classList.remove('hidden');
             } else {
                 noticeBanner.classList.add('hidden');
+            }
+            const driverBadge = document.getElementById('activeStorageDriverBadge');
+            if (driverBadge && json.storage_driver) {
+                if (json.storage_driver === 's3') {
+                    driverBadge.textContent = 'S3 Driver';
+                    driverBadge.className = 'px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400';
+                } else {
+                    driverBadge.textContent = 'Local Driver';
+                    driverBadge.className = 'px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500';
+                }
             }
         } else {
             showGlobalAlert('error', '✗ ' + (json.error || 'Gagal menyimpan pengaturan global.'));

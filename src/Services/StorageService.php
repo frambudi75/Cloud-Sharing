@@ -152,7 +152,7 @@ class StorageService
         // Generate nama berkas penyimpanan acak (UUID/Hex)
         $storageFilename = bin2hex(random_bytes(16)) . '.bin';
 
-        $driver = Env::get('STORAGE_DRIVER', 'local');
+        $driver = self::getActiveDriver();
         $isS3 = ($driver === 's3' && S3Client::isConfigured());
         $targetFullPath = null;
 
@@ -295,7 +295,7 @@ class StorageService
         // Generate nama file acak
         $storageFilename = bin2hex(random_bytes(16)) . '.bin';
 
-        $driver = Env::get('STORAGE_DRIVER', 'local');
+        $driver = self::getActiveDriver();
         $isS3 = ($driver === 's3' && S3Client::isConfigured());
         $targetFullPath = null;
 
@@ -407,6 +407,19 @@ class StorageService
             }
             return ['success' => false, 'error' => 'Gagal mencatat berkas ke database: ' . $e->getMessage()];
         }
+    }
+
+    /**
+     * Ambil driver penyimpanan aktif (prioritas: database system_settings -> .env STORAGE_DRIVER)
+     */
+    public static function getActiveDriver(): string
+    {
+        $dbDriver = SettingService::get('storage_driver');
+        if ($dbDriver === 's3' || $dbDriver === 'local') {
+            return $dbDriver;
+        }
+        $envDriver = Env::get('STORAGE_DRIVER', 'local');
+        return ($envDriver === 's3') ? 's3' : 'local';
     }
 
     public static function isS3Path(string $path): bool
