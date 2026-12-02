@@ -2,6 +2,15 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.21] - 2026-12-02
+### Dioptimalkan (Ketahanan Upload pada Koneksi Lambat/VPN & Buffer Nginx)
+- **Optimasi Ukuran Chunk & Batas Upload Langsung (`drive.js`)**:
+  - Menurunkan `DIRECT_UPLOAD_LIMIT` dari `50 MB` ke `4 MB` dan `CHUNK_SIZE` dari `20 MB` ke `4 MB` agar berkas berukuran menengah (seperti 10–50 MB) langsung menggunakan **Resumable Chunked Upload** dan tidak mengulang dari 0% bila koneksi terputus.
+  - Menyertakan `CHUNK_SIZE` dalam fingerprint `uploadId` agar tidak terjadi bentrok metadata antar versi ukuran chunk.
+  - Menambahkan `timeout` 120 detik per potongan dengan mekanisme auto-retry saat koneksi macet.
+- **Optimasi Memory Buffer Nginx (`docker/nginx/default.conf`)**:
+  - Menambahkan `client_body_buffer_size 5M` agar potongan upload 4 MB diproses langsung di memori tanpa menulis file sementara berulang kali di `/var/cache/nginx/client_temp`.
+
 ## [v1.5.20] - 2026-12-02
 ### Ditambahkan (Switch Driver Penyimpanan Dinamis: Local Disk ↔ Cloudra S3)
 - **Pengaturan Driver Penyimpanan di Panel Admin (`?action=server`)**:

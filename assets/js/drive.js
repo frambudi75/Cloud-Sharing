@@ -1756,11 +1756,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 return currentDisplaySpeed;
             }
 
-            // Batas ukuran unggah langsung satu arah (Direct Stream) = 50MB.
-            // Berkas <= 50MB diunggah utuh tanpa dipotong chunk untuk performa maksimal.
-            // Berkas > 50MB dipotong 20MB per potongan agar aman dari batas reverse-proxy (Cloudflare Tunnel 100MB limit).
-            const DIRECT_UPLOAD_LIMIT = 50 * 1024 * 1024; // 50MB
-            const CHUNK_SIZE = 20 * 1024 * 1024; // 20MB per chunk
+            // Batas ukuran unggah langsung satu arah (Direct Stream) = 4MB.
+            // Berkas > 4MB otomatis menggunakan Resumable Chunked Upload (4MB per bagian)
+            // agar tahan terhadap koneksi lambat/VPN, mudah lanjut jika putus, dan aman dari batas proxy.
+            const DIRECT_UPLOAD_LIMIT = 4 * 1024 * 1024; // 4MB
+            const CHUNK_SIZE = 4 * 1024 * 1024; // 4MB per chunk
 
             if (file.size <= DIRECT_UPLOAD_LIMIT) {
                 // Berkas kecil & menengah (<= 50MB): unggah langsung via ?action=upload (Satu request utuh)
@@ -1845,7 +1845,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 // Deterministic Fingerprint Upload ID (Persistent antar-sesi & refresh)
                 const uploadId = (function (f, fId) {
-                    const raw = `${f.name}_${f.size}_${f.lastModified}_${fId || 0}`;
+                    const raw = `${f.name}_${f.size}_${f.lastModified}_${fId || 0}_${CHUNK_SIZE}`;
                     let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
                     for (let i = 0; i < raw.length; i++) {
                         const ch = raw.charCodeAt(i);
@@ -1957,6 +1957,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 await new Promise((chunkResolve, chunkReject) => {
                                     const chunkXhr = new XMLHttpRequest();
                                     currentUploadXhr = chunkXhr;
+                                    chunkXhr.timeout = 120000; // 120s timeout per chunk 4MB agar koneksi macet otomatis retry
                                     chunkXhr.open('POST', '?action=upload_chunk', true);
                                     chunkXhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
                                     chunkXhr.setRequestHeader('X-CSRF-TOKEN', csrfToken);
@@ -2002,6 +2003,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
                                     chunkXhr.onerror = () => {
                                         chunkReject(new Error(`Koneksi terputus saat mengunggah bagian ke-${chunkIndex + 1}.`));
+                                    };
+
+                                    chunkXhr.ontimeout = () => {
+                                        chunkReject(new Error(`Waktu unggah bagian ke-${chunkIndex + 1} habis (timeout).`));
                                     };
 
                                     chunkXhr.onabort = () => {
