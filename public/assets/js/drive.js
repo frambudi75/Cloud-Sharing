@@ -1604,6 +1604,22 @@ document.addEventListener('DOMContentLoaded', () => {
     async function handleFiles(fileList) {
         if (!fileList || fileList.length === 0) return;
         const files = Array.from(fileList);
+
+        // Validasi total ukuran antrean terhadap sisa kuota sebelum mengunggah
+        const appRoot = document.getElementById('driveApp');
+        const storageUsed = parseInt(appRoot?.dataset.storageUsed || '0', 10);
+        const storageQuota = parseInt(appRoot?.dataset.storageQuota || '0', 10);
+        if (storageQuota > 0) {
+            const totalBatchBytes = files.reduce((sum, f) => sum + (f.size || 0), 0);
+            if ((storageUsed + totalBatchBytes) > storageQuota) {
+                const remaining = Math.max(0, storageQuota - storageUsed);
+                const msg = `Kuota tidak mencukupi! Total unggahan (${formatUploadBytes(totalBatchBytes)}) melebihi sisa kuota Anda (${formatUploadBytes(remaining)}).`;
+                showToast(`⚠️ ${msg}`, 'error');
+                alert(msg);
+                return;
+            }
+        }
+
         let successCount = 0;
         isUploadActive = true;
         try {

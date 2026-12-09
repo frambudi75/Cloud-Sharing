@@ -110,7 +110,9 @@ $myPublicSharesCount = isset($myPublicShares) ? count($myPublicShares) : 0;
 <div class="min-h-full flex flex-col bg-slate-50/70" id="driveApp" 
      data-csrf="<?= htmlspecialchars($csrfToken) ?>" 
      data-folder-id="<?= htmlspecialchars((string)($folderId ?? '')) ?>"
-     data-active-tab="<?= htmlspecialchars($activeTab) ?>">
+     data-active-tab="<?= htmlspecialchars($activeTab) ?>"
+     data-storage-used="<?= (int)($currentUser['storage_used'] ?? 0) ?>"
+     data-storage-quota="<?= (int)($currentUser['storage_quota'] ?? 0) ?>">
 
     <!-- Global Drag & Drop Overlay -->
     <div id="globalDropOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex flex-col items-center justify-center p-6 border-4 border-dashed border-brand-400 pointer-events-none transition-all">

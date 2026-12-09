@@ -2,6 +2,14 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.26] - 2026-12-09
+### Ditambahkan (Validasi Kuota Batch Pra-Upload & Proteksi Rate-Limit Login)
+- **Validasi Total Ukuran Antrean Pra-Upload ([index.php](file:///c:/xampp/htdocs/file-sharing/src/Views/drive/index.php), [drive.js](file:///c:/xampp/htdocs/file-sharing/assets/js/drive.js))**:
+  - Menyertakan `data-storage-used` dan `data-storage-quota` pada `#driveApp`.
+  - Sebelum mengunggah satu atau banyak berkas/folder, `handleFiles()` memvalidasi total ukuran antrean terhadap sisa kuota pengguna agar langsung menolak jika melebihi kapasitas sebelum mengirim data.
+- **Rate-Limit Login Anti Brute-Force di VPS Nginx (`103.155.224.238`)**:
+  - Menambahkan `limit_req_zone` berbasis `map` khusus untuk `POST /?action=do_login` (`10 req/menit`, `burst=10`, status `HTTP 429`) pada `/etc/nginx/conf.d/00-security.conf` dan `cloud.frambudi.my.id.conf` tanpa memengaruhi request upload atau GET.
+
 ## [v1.5.25] - 2026-12-09
 ### Ditambahkan & Dioptimalkan (S3 Multipart Upload, Parallel Chunks 3x, Auto-Cleanup)
 - **S3 Multipart Upload Otomatis ([S3Client.php](file:///c:/xampp/htdocs/file-sharing/src/Services/S3Client.php))**:
