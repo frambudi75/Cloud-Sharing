@@ -25,8 +25,9 @@ RUN pecl install redis \
     && docker-php-ext-enable redis \
     && apk del $PHPIZE_DEPS
 
-# Salin custom konfigurasi php.ini
+# Salin custom konfigurasi php.ini dan PHP-FPM pool tuning
 COPY ./docker/php/php.ini /usr/local/etc/php/conf.d/custom.ini
+COPY ./docker/php/zz-pool.conf /usr/local/etc/php-fpm.d/zz-pool.conf
 
 # Entrypoint script untuk memastikan ownership direktori storage
 COPY ./docker/php/entrypoint.sh /entrypoint.sh

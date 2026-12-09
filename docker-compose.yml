@@ -25,6 +25,7 @@ services:
     restart: unless-stopped
     volumes:
       - ./:/var/www/html
+      - ./docker/php/zz-pool.conf:/usr/local/etc/php-fpm.d/zz-pool.conf:ro
       - storage_data:/var/www/storage
     environment:
       DB_HOST: db

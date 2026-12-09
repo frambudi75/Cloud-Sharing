@@ -2,6 +2,14 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.23] - 2026-12-09
+### Dioptimalkan (Kapasitas Worker PHP-FPM & Grafik k6 Stress Test)
+- **Scaling Worker PHP-FPM (`docker/php/zz-pool.conf`)**:
+  - Menaikkan `pm.max_children` dari default `5` → **`25`** (`start_servers = 5`, `min_spare_servers = 3`, `max_spare_servers = 10`, `max_requests = 500`).
+  - Mengatasi antrean proses PHP saat beban konkuren tinggi (60 Virtual Users pada pengujian Grafana k6).
+- **Grafana k6 Load Test Suite ([tests/load_test.js](file:///c:/xampp/htdocs/file-sharing/tests/load_test.js))**:
+  - Menambahkan skrip k6 *ramping-vus* (5 → 15 → 35 → 60 VUs) untuk mengukur batas kapasitas RPS, p95 latency, serta memverifikasi 0 error 403/5xx pada upload chunk biner.
+
 ## [v1.5.22] - 2026-12-09
 ### Diperbaiki & Ditambahkan (Perbaikan Error 403 Upload Batch, Unit Test & Load Test)
 - **Perbaikan Akar Masalah Error 403 Acak Saat Upload Chunk**:
