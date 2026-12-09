@@ -2,6 +2,17 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.25] - 2026-12-09
+### Ditambahkan & Dioptimalkan (S3 Multipart Upload, Parallel Chunks 3x, Auto-Cleanup)
+- **S3 Multipart Upload Otomatis ([S3Client.php](file:///c:/xampp/htdocs/file-sharing/src/Services/S3Client.php))**:
+  - Berkas `> 32 MB` kini diunggah ke Cloudra S3 menggunakan **S3 Multipart Upload** per part `16 MB` (dengan retry 3x per part serta `AbortMultipartUpload` otomatis jika gagal).
+  - Mengatasi kegagalan atau macet 99% saat mengirim file ratusan MB hingga bergiga-giga dalam 1 request `PUT` tunggal.
+- **Upload Chunk Paralel 3x ([drive.js](file:///c:/xampp/htdocs/file-sharing/assets/js/drive.js))**:
+  - Mengunggah hingga **3 potongan 4 MB secara bersamaan** untuk memaksimalkan throughput koneksi, disertai pelacakan `activeUploadXhrs` agar tombol *Batal* langsung menghentikan seluruh request aktif.
+- **Kunci Atomik Metadata & Auto-Cleanup ([DriveController.php](file:///c:/xampp/htdocs/file-sharing/src/Controllers/DriveController.php))**:
+  - Menggunakan `flock(LOCK_EX)` pada pembaruan `.meta.json` agar aman dari race condition saat chunk paralel tiba bersamaan.
+  - Menambahkan pembersihan otomatis (`StorageService::cleanOldChunks(259200)`) untuk menghapus sisa chunk nganggur > 3 hari.
+
 ## [v1.5.24] - 2026-12-09
 ### Diperbaiki (Perbaikan Macet 99% Saat Upload File Besar ke S3 / Merge)
 - **Timeout Dinamis S3 Upload ([S3Client.php](file:///c:/xampp/htdocs/file-sharing/src/Services/S3Client.php))**:

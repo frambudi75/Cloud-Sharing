@@ -54,7 +54,7 @@ class S3Client
     }
 
     /**
-     * Upload berkas fisik ke Object Storage S3
+     * Upload berkas fisik ke Object Storage S3 (otomatis Multipart Upload untuk berkas > 32 MB)
      */
     public function putObject(string $key, string $sourceFilePath, string $mimeType = 'application/octet-stream'): array
     {
@@ -63,6 +63,10 @@ class S3Client
         }
 
         $fileSize = filesize($sourceFilePath);
+        if ($fileSize > 33554432) { // > 32 MB -> S3 Multipart Upload (16 MB/part)
+            return $this->putObjectMultipart($key, $sourceFilePath, $mimeType);
+        }
+
         $payloadHash = hash_file('sha256', $sourceFilePath);
 
         $headers = [
@@ -94,6 +98,136 @@ class S3Client
             'success' => false,
             'error' => "S3 Upload Error ({$res['http_code']}): " . ($res['body'] ?: 'Unknown error')
         ];
+    }
+
+    /**
+     * S3 Multipart Upload untuk berkas besar (> 32 MB), dipecah per 16 MB per part dengan retry & abort aman.
+     */
+    public function putObjectMultipart(
+        string $key,
+        string $sourceFilePath,
+        string $mimeType = 'application/octet-stream',
+        int $partSize = 16777216
+    ): array {
+        $initRes = $this->sendRequest('POST', $key, ['uploads' => ''], ['content-type' => $mimeType]);
+        if ($initRes['http_code'] < 200 || $initRes['http_code'] >= 300) {
+            return [
+                'success' => false,
+                'error'   => "S3 Multipart Init Error ({$initRes['http_code']}): " . ($initRes['body'] ?: 'Unknown error')
+            ];
+        }
+
+        if (!preg_match('/<UploadId>([^<]+)<\/UploadId>/', $initRes['body'], $m)) {
+            return ['success' => false, 'error' => 'S3 Multipart Init gagal: UploadId tidak ditemukan dalam respons.'];
+        }
+        $uploadId = trim($m[1]);
+
+        $fh = fopen($sourceFilePath, 'rb');
+        if (!$fh) {
+            $this->abortMultipartUpload($key, $uploadId);
+            return ['success' => false, 'error' => 'Gagal membuka berkas sumber untuk S3 Multipart Upload.'];
+        }
+
+        $parts = [];
+        $partNumber = 1;
+        while (!feof($fh)) {
+            $chunkData = '';
+            $remaining = $partSize;
+            while ($remaining > 0 && !feof($fh)) {
+                $buf = fread($fh, min(1048576, $remaining));
+                if ($buf === false || $buf === '') {
+                    break;
+                }
+                $chunkData .= $buf;
+                $remaining -= strlen($buf);
+            }
+            $chunkLen = strlen($chunkData);
+            if ($chunkLen === 0) {
+                break;
+            }
+
+            $partHash = hash('sha256', $chunkData);
+            $partOk = false;
+            $lastErr = 'Unknown error';
+            $etag = '';
+
+            for ($try = 0; $try < 3; $try++) {
+                $partStream = fopen('php://temp', 'r+b');
+                fwrite($partStream, $chunkData);
+                rewind($partStream);
+
+                $partRes = $this->sendRequest(
+                    'PUT',
+                    $key,
+                    ['partNumber' => (string) $partNumber, 'uploadId' => $uploadId],
+                    ['content-length' => (string) $chunkLen, 'x-amz-content-sha256' => $partHash],
+                    $partHash,
+                    $partStream,
+                    $chunkLen
+                );
+                fclose($partStream);
+
+                if ($partRes['http_code'] >= 200 && $partRes['http_code'] < 300 && !empty($partRes['headers']['etag'])) {
+                    $etag = $partRes['headers']['etag'];
+                    $partOk = true;
+                    break;
+                }
+                $lastErr = "HTTP {$partRes['http_code']}: " . ($partRes['body'] ?: 'Part upload failed');
+                usleep(300000);
+            }
+
+            if (!$partOk) {
+                fclose($fh);
+                $this->abortMultipartUpload($key, $uploadId);
+                return ['success' => false, 'error' => "S3 Multipart Part #{$partNumber} gagal: {$lastErr}"];
+            }
+
+            $parts[] = ['partNumber' => $partNumber, 'etag' => $etag];
+            $partNumber++;
+        }
+        fclose($fh);
+
+        $xml = '<CompleteMultipartUpload>';
+        foreach ($parts as $p) {
+            $cleanEtag = htmlspecialchars($p['etag'], ENT_XML1);
+            $xml .= "<Part><PartNumber>{$p['partNumber']}</PartNumber><ETag>{$cleanEtag}</ETag></Part>";
+        }
+        $xml .= '</CompleteMultipartUpload>';
+
+        $xmlHash = hash('sha256', $xml);
+        $compRes = $this->sendRequest(
+            'POST',
+            $key,
+            ['uploadId' => $uploadId],
+            [
+                'content-type'          => 'application/xml',
+                'content-length'        => (string) strlen($xml),
+                'x-amz-content-sha256'  => $xmlHash,
+            ],
+            $xmlHash,
+            $xml,
+            strlen($xml)
+        );
+
+        if ($compRes['http_code'] >= 200 && $compRes['http_code'] < 300 && !str_contains($compRes['body'], '<Error>')) {
+            return [
+                'success' => true,
+                'key'     => $key,
+                'etag'    => $compRes['headers']['etag'] ?? null,
+                'url'     => $this->getObjectUrl($key),
+            ];
+        }
+
+        $this->abortMultipartUpload($key, $uploadId);
+        return [
+            'success' => false,
+            'error'   => "S3 Multipart Complete Error ({$compRes['http_code']}): " . ($compRes['body'] ?: 'Unknown error')
+        ];
+    }
+
+    private function abortMultipartUpload(string $key, string $uploadId): void
+    {
+        $this->sendRequest('DELETE', $key, ['uploadId' => $uploadId]);
     }
 
     /**
@@ -487,6 +621,8 @@ class S3Client
             curl_setopt($ch, CURLOPT_UPLOAD, true);
             curl_setopt($ch, CURLOPT_INFILE, $bodyStream);
             curl_setopt($ch, CURLOPT_INFILESIZE, $bodySize);
+        } elseif (is_string($bodyStream) && $bodyStream !== '') {
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $bodyStream);
         }
 
         $rawResponse = curl_exec($ch);

@@ -446,6 +446,11 @@ class DriveController
                 return;
             }
 
+            // Auto-cleanup chunk nganggur > 3 hari secara probabilistik agar disk tidak menumpuk
+            if (random_int(1, 25) === 1) {
+                StorageService::cleanOldChunks(259200);
+            }
+
             $chunkBaseDir = StorageService::getChunkDir();
             $metaPath = $chunkBaseDir . DIRECTORY_SEPARATOR . $uploadId . '.meta.json';
             $targetTemp = $chunkBaseDir . DIRECTORY_SEPARATOR . $uploadId . '.part';
@@ -498,6 +503,11 @@ class DriveController
                 return;
             }
 
+            // Auto-cleanup chunk nganggur > 3 hari secara probabilistik agar disk tidak menumpuk
+            if (random_int(1, 25) === 1) {
+                StorageService::cleanOldChunks(259200);
+            }
+
             $chunkBaseDir = StorageService::getChunkDir();
             if (!is_dir($chunkBaseDir)) {
                 @mkdir($chunkBaseDir, 0775, true);
@@ -543,18 +553,28 @@ class DriveController
             fclose($out);
             @touch($targetTemp);
 
-            // Catat potongan yang berhasil ke file metadata
-            $meta = [];
-            if (file_exists($metaPath)) {
-                $meta = json_decode((string)file_get_contents($metaPath), true) ?: [];
+            // Catat potongan yang berhasil ke file metadata secara atomik (aman untuk upload chunk paralel)
+            $uploadedChunks = [];
+            $metaFp = fopen($metaPath, 'c+b');
+            if ($metaFp) {
+                flock($metaFp, LOCK_EX);
+                $rawMeta = stream_get_contents($metaFp);
+                $meta = $rawMeta ? (json_decode($rawMeta, true) ?: []) : [];
+                $uploadedChunks = isset($meta['chunks']) && is_array($meta['chunks']) ? $meta['chunks'] : [];
+                if (!in_array($chunkIndex, $uploadedChunks, true)) {
+                    $uploadedChunks[] = $chunkIndex;
+                }
+                $meta['chunks'] = $uploadedChunks;
+                $meta['updated_at'] = time();
+                ftruncate($metaFp, 0);
+                rewind($metaFp);
+                fwrite($metaFp, json_encode($meta));
+                fflush($metaFp);
+                flock($metaFp, LOCK_UN);
+                fclose($metaFp);
+            } else {
+                $uploadedChunks = [$chunkIndex];
             }
-            $uploadedChunks = isset($meta['chunks']) && is_array($meta['chunks']) ? $meta['chunks'] : [];
-            if (!in_array($chunkIndex, $uploadedChunks, true)) {
-                $uploadedChunks[] = $chunkIndex;
-            }
-            $meta['chunks'] = $uploadedChunks;
-            $meta['updated_at'] = time();
-            file_put_contents($metaPath, json_encode($meta), LOCK_EX);
             @touch($metaPath);
 
             // Jika masih ada potongan berikutnya

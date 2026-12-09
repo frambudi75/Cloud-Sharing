@@ -1589,6 +1589,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     let currentUploadXhr = null;
+    const activeUploadXhrs = new Set();
     let isUploadCancelled = false;
     let isUploadActive = false;
 
@@ -1702,6 +1703,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (currentUploadXhr) {
                         try { currentUploadXhr.abort(); } catch (e) {}
                     }
+                    activeUploadXhrs.forEach(x => {
+                        try { x.abort(); } catch (e) {}
+                    });
+                    activeUploadXhrs.clear();
                     dock.remove();
                     showToast('Unggahan dibatalkan.');
                 };
@@ -1911,51 +1916,56 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 try {
-                    for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
-                        if (isUploadCancelled) {
-                            resolve(false);
-                            return;
-                        }
+                    const chunkLoadedMap = new Map();
+                    let completedChunksCount = existingChunksSet.size;
 
-                        // Jika potongan ini sudah tersimpan sempurna di server, lewati pengunggahan ulang
-                        if (existingChunksSet.has(chunkIndex)) {
-                            continue;
+                    const updateParallelProgress = () => {
+                        let inFlightBytes = 0;
+                        chunkLoadedMap.forEach(v => { inFlightBytes += v; });
+                        const totalLoaded = Math.min(file.size, uploadedBytes + inFlightBytes);
+                        const percentComplete = Math.min(99, Math.round((totalLoaded / file.size) * 100));
+                        if (barEl) barEl.style.width = percentComplete + '%';
+                        if (percentEl) percentEl.textContent = `${percentComplete}%`;
+                        if (bytesEl) bytesEl.textContent = `${formatUploadBytes(totalLoaded)} / ${formatUploadBytes(file.size)} (${completedChunksCount}/${totalChunks} bagian)`;
+                        if (speedEl) speedEl.textContent = calculateSpeed(totalLoaded);
+                        if (percentComplete >= 99 && completedChunksCount >= totalChunks - 1 && titleEl) {
+                            titleEl.textContent = 'Menggabungkan & menyimpan...';
                         }
+                    };
 
+                    const uploadOneChunk = async (chunkIndex) => {
+                        if (isUploadCancelled) return false;
                         const start = chunkIndex * CHUNK_SIZE;
                         const end = Math.min(start + CHUNK_SIZE, file.size);
+                        const chunkSizeForIndex = end - start;
                         const chunkBlob = file.slice(start, end);
 
-                        const formData = new FormData();
-                        formData.append('csrf_token', csrfToken);
-                        formData.append('upload_id', uploadId);
-                        formData.append('chunk_index', chunkIndex);
-                        formData.append('total_chunks', totalChunks);
-                        formData.append('chunk_size', CHUNK_SIZE);
-                        formData.append('filename', file.name);
-                        formData.append('total_size', file.size);
-                        if (currentFolderId) {
-                            formData.append('folder_id', currentFolderId);
-                        }
-                        if (relativePath) {
-                            formData.append('relative_path', relativePath);
-                        }
-                        formData.append('file', chunkBlob, file.name);
-
-                        // Upload bagian ini dengan Auto-Retry (hingga 3 kali percobaan jika ada gangguan jaringan)
-                        let chunkSuccess = false;
                         let attempt = 0;
                         const maxRetries = 3;
 
-                        while (attempt < maxRetries && !chunkSuccess) {
-                            if (isUploadCancelled) {
-                                resolve(false);
-                                return;
+                        while (attempt < maxRetries) {
+                            if (isUploadCancelled) return false;
+
+                            const formData = new FormData();
+                            formData.append('csrf_token', csrfToken);
+                            formData.append('upload_id', uploadId);
+                            formData.append('chunk_index', chunkIndex);
+                            formData.append('total_chunks', totalChunks);
+                            formData.append('chunk_size', CHUNK_SIZE);
+                            formData.append('filename', file.name);
+                            formData.append('total_size', file.size);
+                            if (currentFolderId) {
+                                formData.append('folder_id', currentFolderId);
                             }
+                            if (relativePath) {
+                                formData.append('relative_path', relativePath);
+                            }
+                            formData.append('file', chunkBlob, file.name);
 
                             try {
                                 await new Promise((chunkResolve, chunkReject) => {
                                     const chunkXhr = new XMLHttpRequest();
+                                    activeUploadXhrs.add(chunkXhr);
                                     currentUploadXhr = chunkXhr;
                                     // Potongan terakhir memicu merge / transfer ke S3 sehingga butuh timeout lebih panjang (10 menit)
                                     chunkXhr.timeout = (chunkIndex === totalChunks - 1) ? 600000 : 120000;
@@ -1965,19 +1975,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
                                     chunkXhr.upload.onprogress = (e) => {
                                         if (e.lengthComputable) {
-                                            const currentLoaded = uploadedBytes + e.loaded;
-                                            const percentComplete = Math.min(99, Math.round((currentLoaded / file.size) * 100));
-                                            if (barEl) barEl.style.width = percentComplete + '%';
-                                            if (percentEl) percentEl.textContent = `${percentComplete}%`;
-                                            if (bytesEl) bytesEl.textContent = `${formatUploadBytes(currentLoaded)} / ${formatUploadBytes(file.size)} (Bagian ${chunkIndex + 1}/${totalChunks})`;
-                                            if (speedEl) speedEl.textContent = calculateSpeed(currentLoaded);
-                                            if (percentComplete >= 99 && chunkIndex === totalChunks - 1 && titleEl) {
-                                                titleEl.textContent = 'Menggabungkan & menyimpan...';
-                                            }
+                                            chunkLoadedMap.set(chunkIndex, Math.min(chunkSizeForIndex, e.loaded));
+                                            updateParallelProgress();
                                         }
                                     };
 
                                     chunkXhr.onload = () => {
+                                        activeUploadXhrs.delete(chunkXhr);
                                         if (isUploadCancelled) {
                                             chunkReject(new Error('Unggahan dibatalkan.'));
                                             return;
@@ -2005,56 +2009,98 @@ document.addEventListener('DOMContentLoaded', () => {
                                     };
 
                                     chunkXhr.onerror = () => {
+                                        activeUploadXhrs.delete(chunkXhr);
                                         chunkReject(new Error(`Koneksi terputus saat mengunggah bagian ke-${chunkIndex + 1}.`));
                                     };
 
                                     chunkXhr.ontimeout = () => {
+                                        activeUploadXhrs.delete(chunkXhr);
                                         chunkReject(new Error(`Waktu unggah bagian ke-${chunkIndex + 1} habis (timeout).`));
                                     };
 
                                     chunkXhr.onabort = () => {
+                                        activeUploadXhrs.delete(chunkXhr);
                                         chunkReject(new Error('Unggahan dibatalkan.'));
                                     };
 
                                     chunkXhr.send(formData);
                                 });
 
-                                chunkSuccess = true;
+                                chunkLoadedMap.delete(chunkIndex);
+                                uploadedBytes += chunkSizeForIndex;
+                                completedChunksCount++;
+                                updateParallelProgress();
+                                return true;
                             } catch (err) {
-                                if (isUploadCancelled) {
-                                    resolve(false);
-                                    return;
-                                }
-
-                                // Self-healing: jika server melaporkan ada potongan awal yang hilang saat verifikasi integritas
-                                if (err.missingChunks && Array.isArray(err.missingChunks) && err.missingChunks.length > 0) {
-                                    console.warn('[Resumable Upload] Mengunggah ulang potongan yang terlewat:', err.missingChunks);
-                                    for (const missingIdx of err.missingChunks) {
-                                        existingChunksSet.delete(missingIdx);
-                                    }
-                                    chunkIndex = Math.min(...err.missingChunks) - 1;
-                                    break;
-                                }
-
-                                if (err.fatalMerge) {
+                                chunkLoadedMap.delete(chunkIndex);
+                                if (isUploadCancelled) return false;
+                                if (err.missingChunks || err.fatalMerge) {
                                     throw err;
                                 }
-
                                 attempt++;
                                 if (attempt >= maxRetries) {
                                     throw err;
                                 }
-
                                 if (percentEl) {
-                                    percentEl.textContent = `Mencoba ulang bagian ${chunkIndex + 1} (${attempt}/${maxRetries})...`;
+                                    percentEl.textContent = `Retry #${attempt} (bagian ${chunkIndex + 1})...`;
                                 }
                                 await new Promise(r => setTimeout(r, 1200 * attempt));
                             }
                         }
+                        return false;
+                    };
 
-                        if (chunkSuccess) {
-                            uploadedBytes += (end - start);
+                    // 1. Unggah bagian 0 .. totalChunks - 2 secara paralel (3 koneksi bersamaan)
+                    const parallelQueue = [];
+                    for (let idx = 0; idx < totalChunks - 1; idx++) {
+                        if (!existingChunksSet.has(idx)) {
+                            parallelQueue.push(idx);
                         }
+                    }
+
+                    const CHUNK_CONCURRENCY = 3;
+                    let queueCursor = 0;
+                    const runWorker = async () => {
+                        while (queueCursor < parallelQueue.length && !isUploadCancelled) {
+                            const nextIdx = parallelQueue[queueCursor++];
+                            await uploadOneChunk(nextIdx);
+                        }
+                    };
+
+                    if (parallelQueue.length > 0) {
+                        const workers = [];
+                        for (let w = 0; w < Math.min(CHUNK_CONCURRENCY, parallelQueue.length); w++) {
+                            workers.push(runWorker());
+                        }
+                        await Promise.all(workers);
+                    }
+
+                    if (isUploadCancelled) {
+                        resolve(false);
+                        return;
+                    }
+
+                    // 2. Unggah bagian terakhir (totalChunks - 1) untuk verifikasi integritas & merge
+                    try {
+                        await uploadOneChunk(totalChunks - 1);
+                    } catch (finalErr) {
+                        // Self-healing jika server melaporkan ada potongan awal yang terlewat
+                        if (finalErr.missingChunks && Array.isArray(finalErr.missingChunks) && finalErr.missingChunks.length > 0) {
+                            console.warn('[Resumable Upload] Mengunggah ulang potongan yang terlewat:', finalErr.missingChunks);
+                            for (const missingIdx of finalErr.missingChunks) {
+                                if (missingIdx < totalChunks - 1) {
+                                    await uploadOneChunk(missingIdx);
+                                }
+                            }
+                            await uploadOneChunk(totalChunks - 1);
+                        } else {
+                            throw finalErr;
+                        }
+                    }
+
+                    if (isUploadCancelled) {
+                        resolve(false);
+                        return;
                     }
 
                     if (barEl) {
