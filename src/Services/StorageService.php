@@ -117,7 +117,7 @@ class StorageService
     public static function isDangerousExtension(string $filename): bool
     {
         $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-        $blocked = ['php', 'phtml', 'php3', 'php4', 'php5', 'php7', 'php8', 'phar', 'inc'];
+        $blocked = ['php', 'phtml', 'php3', 'php4', 'php5', 'php7', 'php8', 'phar', 'inc', 'htaccess'];
         return in_array($ext, $blocked, true);
     }
 

@@ -554,7 +554,7 @@ class DriveController
             }
             $meta['chunks'] = $uploadedChunks;
             $meta['updated_at'] = time();
-            file_put_contents($metaPath, json_encode($meta));
+            file_put_contents($metaPath, json_encode($meta), LOCK_EX);
             @touch($metaPath);
 
             // Jika masih ada potongan berikutnya

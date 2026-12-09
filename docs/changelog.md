@@ -2,6 +2,18 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.22] - 2026-12-09
+### Diperbaiki & Ditambahkan (Perbaikan Error 403 Upload Batch, Unit Test & Load Test)
+- **Perbaikan Akar Masalah Error 403 Acak Saat Upload Chunk**:
+  - Menambahkan aturan pengecualian ModSecurity (`/etc/nginx/modsec-cloudsharing.conf`) di VPS reverse proxy `103.155.224.238` untuk endpoint `upload`, `upload_chunk`, dan `upload_avatar` (`requestBodyAccess=Off` di `phase:1`).
+  - Sebelumnya, byte acak di dalam chunk biner memicu *false-positive* OWASP CRS Rule `921110` (*HTTP Request Smuggling Attack*) sehingga batch tertentu ditolak dengan `HTTP 403 Forbidden`.
+- **Hardening Keamanan & Integritas Chunk**:
+  - Menambahkan ekstensi `htaccess` ke daftar blokir `StorageService::isDangerousExtension()`.
+  - Menambahkan `LOCK_EX` pada penulisan metadata `.meta.json` di `DriveController::uploadChunk()`.
+- **Unit Test & Load Test Suite**:
+  - Menambahkan [tests/unit_test.php](file:///c:/xampp/htdocs/file-sharing/tests/unit_test.php) (pengujian logika inti, keamanan ekstensi, CSRF, S3/path, dan integritas merge chunk out-of-order; mendukung `--with-db`).
+  - Menambahkan [tests/load_test.php](file:///c:/xampp/htdocs/file-sharing/tests/load_test.php) (load test konkuren berbasis `curl_multi` termasuk simulasi chunk biner anti-403).
+
 ## [v1.5.21] - 2026-12-02
 ### Dioptimalkan (Ketahanan Upload pada Koneksi Lambat/VPN & Buffer Nginx)
 - **Optimasi Ukuran Chunk & Batas Upload Langsung (`drive.js`)**:
