@@ -304,10 +304,10 @@ class StorageService
             $s3SubDir = 'uploads/' . date('Y') . '/' . date('m');
             $s3Key = $s3SubDir . '/' . $storageFilename;
             $uploadResult = $s3->putObject($s3Key, $tempFilePath, $mimeType);
-            @unlink($tempFilePath); // Langsung bersihkan file lokal sementara
             if (!$uploadResult['success']) {
                 return ['success' => false, 'error' => 'Gagal mengunggah berkas gabungan ke Object Storage: ' . $uploadResult['error']];
             }
+            @unlink($tempFilePath); // Hapus file lokal sementara hanya setelah berhasil masuk S3
             $relativeStoragePath = 's3://' . $s3->getBucket() . '/' . $s3SubDir . '/';
         } else {
             $subDir = date('Y') . DIRECTORY_SEPARATOR . date('m');

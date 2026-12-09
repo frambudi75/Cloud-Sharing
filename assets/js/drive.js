@@ -1957,7 +1957,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                 await new Promise((chunkResolve, chunkReject) => {
                                     const chunkXhr = new XMLHttpRequest();
                                     currentUploadXhr = chunkXhr;
-                                    chunkXhr.timeout = 120000; // 120s timeout per chunk 4MB agar koneksi macet otomatis retry
+                                    // Potongan terakhir memicu merge / transfer ke S3 sehingga butuh timeout lebih panjang (10 menit)
+                                    chunkXhr.timeout = (chunkIndex === totalChunks - 1) ? 600000 : 120000;
                                     chunkXhr.open('POST', '?action=upload_chunk', true);
                                     chunkXhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
                                     chunkXhr.setRequestHeader('X-CSRF-TOKEN', csrfToken);
@@ -1988,6 +1989,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                                     const err = new Error(res.error || `Gagal mengunggah bagian ke-${chunkIndex + 1}`);
                                                     if (Array.isArray(res.missing_chunks)) {
                                                         err.missingChunks = res.missing_chunks;
+                                                    } else if (res.completed) {
+                                                        err.fatalMerge = true;
                                                     }
                                                     chunkReject(err);
                                                     return;
@@ -2031,6 +2034,10 @@ document.addEventListener('DOMContentLoaded', () => {
                                     }
                                     chunkIndex = Math.min(...err.missingChunks) - 1;
                                     break;
+                                }
+
+                                if (err.fatalMerge) {
+                                    throw err;
                                 }
 
                                 attempt++;

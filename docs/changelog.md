@@ -2,6 +2,16 @@
 
 Semua perubahan pada spesifikasi dan implementasi proyek file-sharing akan dicatat di dokumen ini.
 
+## [v1.5.24] - 2026-12-09
+### Diperbaiki (Perbaikan Macet 99% Saat Upload File Besar ke S3 / Merge)
+- **Timeout Dinamis S3 Upload ([S3Client.php](file:///c:/xampp/htdocs/file-sharing/src/Services/S3Client.php))**:
+  - Menghapus batas `CURLOPT_TIMEOUT = 60` detik yang menyebabkan transfer file ratusan MB/GB ke Cloudra S3 terputus saat tahap finalisasi 99%.
+  - Kini timeout dihitung dinamis berdasarkan ukuran file (`min(1800, max(300, ceil(size / 256KB)))`, 5–30 menit) dengan `CURLOPT_CONNECTTIMEOUT = 15`.
+- **Proteksi File Sementara Saat Gagal Upload S3 ([StorageService.php](file:///c:/xampp/htdocs/file-sharing/src/Services/StorageService.php))**:
+  - Memindahkan `@unlink($tempFilePath)` ke setelah pengecekan `$uploadResult['success']` agar file gabungan `.part` tidak terhapus jika transfer ke S3 gagal.
+- **Timeout & Error Handling Final Chunk ([drive.js](file:///c:/xampp/htdocs/file-sharing/assets/js/drive.js))**:
+  - Memberikan timeout 10 menit (`600000 ms`) khusus untuk potongan terakhir yang memicu proses penggabungan / transfer S3, serta mencegah retry berulang jika server mengembalikan `completed: true` dengan `success: false`.
+
 ## [v1.5.23] - 2026-12-09
 ### Dioptimalkan (Kapasitas Worker PHP-FPM & Grafik k6 Stress Test)
 - **Scaling Worker PHP-FPM (`docker/php/zz-pool.conf`)**:

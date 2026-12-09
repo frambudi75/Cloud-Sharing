@@ -475,7 +475,11 @@ class S3Client
         curl_setopt($ch, CURLOPT_HTTPHEADER, $curlHeaders);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_HEADER, true);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 60);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 15);
+        $timeout = ($method === 'PUT' && $bodySize > 0)
+            ? min(1800, max(300, (int) ceil($bodySize / 262144)))
+            : 60;
+        curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $sslVerify);
         curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $sslVerify ? 2 : 0);
 
@@ -486,16 +490,16 @@ class S3Client
         }
 
         $rawResponse = curl_exec($ch);
+        $curlError = curl_error($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $headerSize = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
-        $curlError = curl_error($ch);
-
+        curl_close($ch);
 
         if ($rawResponse === false) {
             return [
                 'http_code' => 0,
-                'headers' => [],
-                'body' => $curlError,
+                'headers'   => [],
+                'body'      => $curlError ?: 'cURL request failed',
             ];
         }
 
